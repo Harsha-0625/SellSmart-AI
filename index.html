@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SellSmart AI - Marketing Generator</title>
+
+<style>
+  .error-message {
+  display: none;
+  background: #fdecec;
+  color: #c62828;
+  border: 1px solid #f5b5b5;
+  padding: 12px 15px;
+  border-radius: 8px;
+  margin-bottom: 15px;
+  font-size: 14px;
+  font-weight: bold;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: "Inter", "Segoe UI", Arial, sans-serif;
+  background: linear-gradient(135deg, #f8f7ff 0%, #eef0ff 50%, #f5f3ff 100%);
+  color: #202039;
+  min-height: 100vh;
+  line-height: 1.6;
+}
+
+header {
+  background: rgba(255, 255, 255, 0.95);
+  padding: 20px 8%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(103, 61, 230, 0.12);
+  box-shadow: 0 4px 20px rgba(40, 20, 90, 0.04);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(12px);
+}
+
+.logo {
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  color: #673de6;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.logo:hover {
+  color: #4f25c7;
+  transform: scale(1.03);
+}
+
+.logo span {
+  color: #202039;
+}
+
+.tagline {
+  color: #777;
+  font-size: 13px;
+}
+
+main {
+  max-width: 1050px;
+  margin: 45px auto;
+  padding: 20px;
+}
+
+.hero {
+  text-align: center;
+  margin: 45px auto 40px;
+  padding: 20px;
+  max-width: 850px;
+}
+
+.hero h1 {
+  font-size: 42px;
+  font-weight: 800;
+  letter-spacing: -1.5px;
+  line-height: 1.2;
+  margin-bottom: 16px;
+  color: #202039;
+}
+
+.hero h1 span {
+  color: #673de6;
+  background: linear-gradient(90deg, #673de6, #a06bff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.hero p {
+  color: #6b6880;
+  font-size: 17px;
+  line-height: 1.8;
+  max-width: 650px;
+  margin: 0 auto;
+}
+
+@media (max-width: 700px) {
+  .hero h1 {
+    font-size: 30px;
+    letter-spacing: -0.8px;
+  }
+
+  .hero p {
+    font-size: 15px;
+  }
+}
+
+.container {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 30px;
+  width: 100%;
+  max-width: 1250px;
+  margin: 30px auto;
+  padding: 0 20px;
+  align-items: start;
+}
+
+.card {
+  background: rgba(255, 255, 255, 0.95);
+  padding: 32px;
+  border-radius: 20px;
+  border: 1px solid rgba(103, 61, 230, 0.10);
+  box-shadow: 0 8px 30px rgba(40, 20, 90, 0.07);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 38px rgba(40, 20, 90, 0.12);
+}
+
+.card h2 {
+  font-size: 21px;
+  margin-bottom: 22px;
+}
+
+label {
+  display: block;
+  font-weight: 700;
+  font-size: 14px;
+  color: #35304b;
+  margin: 18px 0 9px;
+  letter-spacing: 0.2px;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  padding: 14px 15px;
+  border: 1px solid #e2ddf0;
+  border-radius: 11px;
+  font-size: 15px;
+  font-family: inherit;
+  color: #202039;
+  background: #ffffff;
+  outline: none;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: #673de6;
+  box-shadow: 0 0 0 4px rgba(103, 61, 230, 0.10);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #aaa5b8;
+}
+
+input:focus, select:focus, textarea:focus {
+  border-color: #673de6;
+}
+
+button {
+  width: 100%;
+  margin-top: 22px;
+  padding: 15px 20px;
+  background: linear-gradient(135deg, #673de6, #8557f5);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 5px 15px rgba(103, 61, 230, 0.20);
+  transition: all 0.25s ease;
+}
+
+button:hover:not(:disabled) {
+  background: linear-gradient(135deg, #542acb, #7142e8);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(103, 61, 230, 0.30);
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+button:hover {
+  background: #512bc3;
+}
+
+#output {
+  background: linear-gradient(145deg, #fbfaff, #f4f0ff);
+  padding: 24px;
+  border-radius: 14px;
+  border: 1px solid #e7defc;
+  min-height: 260px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.8;
+  font-size: 15px;
+  color: #35304b;
+  box-shadow: inset 0 2px 8px rgba(103, 61, 230, 0.03);
+}
+/* Professional Marketing Content Sections */
+.content-section {
+  background: #ffffff;
+  border: 1px solid #e8e4f5;
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+.content-section h3 {
+  color: #673de6;
+  font-size: 15px;
+  margin-bottom: 10px;
+}
+
+.content-section p {
+  color: #33334d;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#copyBtn {
+  background: #202039;
+}
+
+footer {
+  text-align: center;
+  color: #77718b;
+  padding: 35px 20px;
+  font-size: 14px;
+  background: rgba(255, 255, 255, 0.75);
+  border-top: 1px solid rgba(103, 61, 230, 0.12);
+  margin-top: 50px;
+  line-height: 1.8;
+}
+
+.footer-links {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.footer-links a {
+  color: #673de6;
+  text-decoration: none;
+  font-weight: 600;
+  transition: color 0.2s ease;
+}
+
+.footer-links a:hover {
+  color: #4b25bd;
+  text-decoration: underline;
+}
+@media (max-width: 900px) {
+  .container {
+    grid-template-columns: 1fr;
+    max-width: 650px;
+    gap: 20px;
+    padding: 0 16px;
+  }
+}
+
+@media (max-width: 700px) {
+  .hero h1 {
+    font-size: 28px;
+    line-height: 1.3;
+  }
+
+  header {
+    padding: 18px 5%;
+  }
+
+  .card {
+    padding: 22px;
+    border-radius: 16px;
+  }
+
+  button {
+    max-width: 100%;
+  }
+
+  input,
+  select,
+  textarea {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 400px) {
+  .hero h1 {
+    font-size: 24px;
+  }
+
+  .card {
+    padding: 18px;
+  }
+
+  .container {
+    padding: 0 12px;
+  }
+}
+
+/* Generation History */
+.history-item {
+  background: linear-gradient(145deg, #ffffff, #f9f7ff);
+  border: 1px solid rgba(103, 61, 230, 0.12);
+  border-radius: 14px;
+  padding: 20px;
+  margin-top: 14px;
+  box-shadow: 0 4px 15px rgba(40, 20, 90, 0.04);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.history-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 9px 22px rgba(103, 61, 230, 0.09);
+}
+
+.history-item h3 {
+  color: #673de6;
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 9px;
+}
+
+.history-item p {
+  color: #77718b;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.history-item button {
+  width: auto;
+  padding: 10px 16px;
+  margin-top: 13px;
+  font-size: 13px;
+  border-radius: 9px;
+}
+#clearHistoryBtn {
+  margin-top: 20px;
+}
+/* Dashboard Statistics */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+  margin-bottom: 30px;
+}
+
+.stat-card {
+  background: linear-gradient(145deg, #ffffff, #f8f5ff);
+  padding: 25px 20px;
+  border-radius: 18px;
+  border: 1px solid rgba(103, 61, 230, 0.10);
+  box-shadow: 0 8px 25px rgba(40, 20, 90, 0.06);
+  text-align: center;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 13px 30px rgba(103, 61, 230, 0.12);
+}
+
+.stat-card h3 {
+  color: #77718b;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.stat-card p {
+  color: #673de6;
+  font-size: 28px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.stats-grid {
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+@media(max-width: 700px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.loader {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 3px solid #ffffff;
+  border-top: 3px solid transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.success-message {
+  display: none;
+  background: #e8f8ee;
+  color: #16834a;
+  border: 1px solid #b7e4c7;
+  padding: 12px 15px;
+  border-radius: 8px;
+  margin-bottom: 15px;
+  font-size: 14px;
+  font-weight: bold;
+}
+.policy-section {
+  max-width: 900px;
+  margin: 50px auto;
+  padding: 35px;
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(32, 32, 57, 0.06);
+  line-height: 1.8;
+}
+
+.policy-section h2 {
+  color: #673de6;
+  margin-bottom: 15px;
+}
+
+.policy-section h3 {
+  color: #202039;
+  margin-top: 20px;
+  margin-bottom: 8px;
+}
+
+.policy-section p {
+  color: #666;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 600px) {
+  .policy-section {
+    margin: 25px 15px;
+    padding: 22px;
+  }
+}
+</style>
+
+</head>
+
+<body>
+
+<header>
+  <div class="logo">SellSmart <span>AI ✨</span></div>
+  <div class="tagline">Your AI Marketing Assistant</div>
+</header>
+
+<main>
+
+  <section class="hero">
+    <h1>Grow Your Business with <span>AI</span></h1>
+    <p>Create attractive product descriptions and marketing
+    captions for your business in seconds.</p>
+  </section>
+  <!-- Dashboard Statistics -->
+  <section class="stats-grid">
+
+    <div class="stat-card">
+      <h3>Total Saved Generations</h3>
+      <p id="totalGenerations">0</p>
+    </div>
+
+    <div class="stat-card">
+      <h3>Unique Products</h3>
+      <p id="uniqueProducts">0</p>
+    </div>
+
+    <div class="stat-card">
+      <h3>Latest Generation</h3>
+      <p id="latestGeneration">None yet</p>
+    </div>
+
+
+  </section>
+  <div class="container">
+
+    <section class="card">
+      <h2>✨ Create Marketing Content</h2>
+
+      <form id="productForm">
+
+        <label>Product Name</label>
+        <input id="product" type="text"
+        placeholder="Example: Women's Silk Saree" required>
+
+        <label>Product Price (₹)</label>
+        <input id="price" type="number"
+        placeholder="1499" min="1" required>
+
+        <label>Content Language</label>
+        <select id="language">
+          <option value="both">Telugu + English</option>
+          <option value="english">English</option>
+          <option value="telugu">Telugu</option>
+        </select>
+
+        <label>Marketing Style</label>
+        <select id="style">
+          <option value="professional">Attractive & Professional</option>
+          <option value="creative">Creative & Trendy</option>
+          <option value="luxury">Premium & Luxury</option>
+          <option value="friendly">Friendly & Simple</option>
+        </select>
+
+        <button type="submit">Generate Content ✨</button>
+
+<button
+  type="reset"
+  id="resetBtn"
+  style="background:#6c757d; margin-top:12px;">
+  Reset Form ↻
+</button>
+
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>📝 Your Marketing Content</h2>
+      <button
+  type="button"
+  id="generateAgainBtn"
+  class="secondary-btn"
+>
+  🔄 Generate Again
+</button>
+      <div id="successMessage" class="success-message">
+  ✓ Marketing content generated successfully!
+</div>
+<div id="errorMessage" class="error-message"></div>
+
+      <div id="output">
+        Your generated marketing content will appear here.
+      </div>
+      <div id="contentStats" style="
+  margin-top:12px;
+  padding:12px;
+  background:#f5f3ff;
+  border-radius:8px;
+  color:#555;
+  font-size:13px;
+">
+  Words: 0 | Characters: 0
+</div>
+
+      <button id="copyBtn" type="button" disabled>
+  Copy Marketing Content
+</button>
+      <button id="downloadBtn" type="button"
+style="background:#16834a;" disabled>
+  Download Marketing Content ⬇
+</button>
+    </section>
+
+  </div>
+
+<section class="card" id="historyCard" style="margin-top:25px;">
+  <h2>📚 Marketing Generation History</h2>
+
+  <p id="historyEmpty" style="color:#777;">
+    Your previous generations will appear here.
+  </p>
+
+  <div id="historyList"></div>
+
+  <button
+    type="button"
+    id="clearHistoryBtn"
+    style="background:#dc3545;">
+    Clear History
+  </button>
+</section>
+
+</main>
+<section id="privacy-policy" class="policy-section">
+  <h2>Privacy Policy</h2>
+
+  <p>Last updated: December 28, 2026</p>
+
+  <p>SellSmart AI respects your privacy. This policy explains how information is handled when you use our website.</p>
+
+  <h3>1. Information We Collect</h3>
+  <p>We may process product names, prices, selected languages, and marketing preferences that you submit to generate content.</p>
+
+  <h3>2. How We Use Information</h3>
+  <p>Information submitted through the website is used to generate marketing content and provide the application's features.</p>
+
+  <h3>3. Generation History</h3>
+  <p>Saved generation history is stored in your browser's local storage. You can clear it using the Clear History feature.</p>
+
+  <h3>4. AI Processing</h3>
+  <p>Information submitted for AI generation is sent to our AI service provider for processing. Please do not submit passwords, payment details, or other sensitive personal information.</p>
+
+  <h3>5. Data Security</h3>
+  <p>We take reasonable steps to protect the application and its data. However, no online service can guarantee complete security.</p>
+
+  <h3>6. Contact</h3>
+  <p>For privacy questions, contact us at <a href="mailto:support.sellsmartai@gmail.com">support.sellsmartai@gmail.com</a>.</p>
+</section>
+
+<section id="terms-conditions" class="policy-section">
+  <h2>Terms & Conditions</h2>
+
+  <p>Last updated: December 28, 2026</p>
+
+  <h3>1. Acceptance of Terms</h3>
+  <p>By using SellSmart AI, you agree to these Terms & Conditions.</p>
+
+  <h3>2. Service Description</h3>
+  <p>SellSmart AI helps users generate AI-powered product descriptions, headlines, captions, hashtags, and marketing content.</p>
+
+  <h3>3. User Responsibilities</h3>
+  <p>You are responsible for the accuracy of the product information you provide and for reviewing generated content before publishing it.</p>
+
+  <h3>4. AI-Generated Content</h3>
+  <p>AI-generated content may contain errors or inaccurate statements. We do not guarantee sales, engagement, or business results.</p>
+
+  <h3>5. Acceptable Use</h3>
+  <p>You must not use SellSmart AI to create unlawful, misleading, fraudulent, or harmful content.</p>
+
+  <h3>6. Intellectual Property</h3>
+  <p>You must ensure that content you publish does not violate another person's intellectual property rights.</p>
+
+  <h3>7. Service Availability</h3>
+  <p>We may update, modify, suspend, or discontinue features of the service when necessary.</p>
+
+  <h3>8. Contact</h3>
+  <p>For questions about these terms, contact us at <a href="mailto:support.sellsmartai@gmail.com">support.sellsmartai@gmail.com</a></p>
+</section>
+
+<footer>
+  <p>© 2026 SellSmart AI. All rights reserved.</p>
+
+  <div class="footer-links">
+    <a href="#privacy-policy">Privacy Policy</a>
+    <a href="#terms-conditions">Terms & Conditions</a>
+  </div>
+</footer>
+
+<script>
+
+
+const form = document.getElementById("productForm");
+const output = document.getElementById("output");
+const copyBtn = document.getElementById("copyBtn");
+const downloadBtn = document.getElementById("downloadBtn");
+const resetBtn = document.getElementById("resetBtn");
+const generateAgainBtn =
+  document.getElementById("generateAgainBtn");  
+const contentStats = document.getElementById("contentStats");
+const successMessage =
+  document.getElementById("successMessage");
+const errorMessage =
+  document.getElementById("errorMessage");
+function updateContentStats() {
+  const text = output.innerText.trim();
+
+  const placeholder =
+    "Your generated marketing content will appear here.";
+
+  if (!text || text === placeholder) {
+    contentStats.textContent =
+      "Words: 0 | Characters: 0";
+    return;
+  }
+
+  const words = text.split(/\s+/).length;
+  const characters = text.length;
+
+  contentStats.textContent =
+    "Words: " + words +
+    " | Characters: " + characters;
+}
+
+form.addEventListener("reset", () => {
+  setTimeout(() => {
+    output.textContent =
+      "Your generated marketing content will appear here.";
+
+updateContentStats();
+successMessage.style.display = "none";
+errorMessage.style.display = "none";
+    copyBtn.disabled = true;
+    downloadBtn.disabled = true;
+
+    copyBtn.textContent = "Copy Marketing Content";
+  }, 0);
+});
+const HISTORY_KEY = "sellsmart_generation_history";
+
+
+function renderMarketingContent(content, product, price, language) {
+  output.replaceChildren();
+
+  const title = document.createElement("h3");
+  title.textContent = "✨ " + product + " - ₹" + price;
+  title.style.color = "#673de6";
+  title.style.marginBottom = "18px";
+
+  output.appendChild(title);
+
+  const languageBadge = document.createElement("p");
+  languageBadge.textContent = "🌐 Content Language: " + language;
+  languageBadge.style.color = "#673de6";
+  languageBadge.style.fontWeight = "bold";
+  languageBadge.style.marginBottom = "15px";
+
+  output.appendChild(languageBadge);
+
+  const sectionNames = [
+    "HEADLINE",
+    "PRODUCT DESCRIPTION",
+    "INSTAGRAM CAPTION",
+    "HASHTAGS",
+    "CALL TO ACTION"
+  ];
+
+  const markerRegex =
+    /\[(HEADLINE|PRODUCT DESCRIPTION|INSTAGRAM CAPTION|HASHTAGS|CALL TO ACTION)\]/g;
+
+  const matches = [...content.matchAll(markerRegex)];
+
+  if (matches.length === 0) {
+    output.textContent = content;
+    updateContentStats();
+    return;
+  }
+
+  matches.forEach((match, index) => {
+    const start = match.index + match[0].length;
+    const end = index + 1 < matches.length
+      ? matches[index + 1].index
+      : content.length;
+
+    const sectionContent = content.slice(start, end).trim();
+
+    const section = document.createElement("div");
+    section.className = "content-section";
+
+    const heading = document.createElement("h3");
+    heading.textContent = sectionNames.includes(match[1])
+      ? match[1]
+      : "MARKETING CONTENT";
+
+    const paragraph = document.createElement("p");
+    paragraph.textContent = sectionContent;
+
+    section.append(heading, paragraph);
+    output.appendChild(section);
+  });
+
+  updateContentStats();
+}
+
+function getHistory() {
+  try {
+    const history = JSON.parse(
+      localStorage.getItem(HISTORY_KEY) || "[]"
+    );
+
+    if (!Array.isArray(history)) {
+      return [];
+    }
+
+    return history;
+  } catch (error) {
+    return [];
+  }
+}
+function updateDashboard() {
+  const history = getHistory();
+
+  // Total saved generations
+  document.getElementById("totalGenerations")
+    .textContent = history.length;
+
+  // Count unique products
+  const uniqueProductNames = new Set(
+    history.map(item => item.product.trim().toLowerCase())
+  );
+
+  document.getElementById("uniqueProducts")
+    .textContent = uniqueProductNames.size;
+
+  // Show latest generation
+  const latestElement =
+    document.getElementById("latestGeneration");
+
+  if (history.length > 0) {
+    const latest = history[0];
+
+    latestElement.textContent =
+      latest.product + " - " +
+      new Date(latest.date).toLocaleDateString("en-IN");
+  } else {
+    latestElement.textContent = "None yet";
+  }
+}
+
+function saveHistory(item) {
+  if (
+    !item ||
+    typeof item.product !== "string" ||
+    !item.product.trim() ||
+    !item.content ||
+    typeof item.content !== "string" ||
+    !item.content.trim()
+  ) {
+    return;
+  }
+
+  const history = getHistory();
+
+  history.unshift(item);
+
+  // Keep the latest 20 generations
+  localStorage.setItem(
+    HISTORY_KEY,
+    JSON.stringify(history.slice(0, 20))
+  );
+
+  displayHistory();
+}
+
+function displayHistory() {
+  const history = getHistory();
+
+  const historyList = document.getElementById("historyList");
+  const historyEmpty = document.getElementById("historyEmpty");
+
+  historyList.replaceChildren();
+
+  historyEmpty.style.display =
+    history.length ? "none" : "block";
+
+  history.forEach((item, index) => {
+    const card = document.createElement("div");
+    card.className = "history-item";
+
+    const heading = document.createElement("h3");
+    heading.textContent = item.product;
+
+    const details = document.createElement("p");
+    details.textContent =
+      "Price: ₹" + Number(item.price).toLocaleString("en-IN") +
+      " | " + new Date(item.date).toLocaleString();
+
+    const viewButton = document.createElement("button");
+    viewButton.type = "button";
+    viewButton.textContent = "View Content";
+
+    viewButton.addEventListener("click", () => {
+      
+  renderMarketingContent(
+  item.content,
+  item.product,
+  item.price,
+  item.language || "Not specified"
+);
+
+copyBtn.disabled = false;
+downloadBtn.disabled = false;
+
+      document.getElementById("historyCard")
+        .scrollIntoView({ behavior: "smooth" });
+    });
+
+    card.append(heading, details, viewButton);
+    historyList.appendChild(card);
+  });
+
+  updateDashboard();
+}
+
+document.getElementById("clearHistoryBtn")
+  .addEventListener("click", () => {
+    if (!confirm("Are you sure you want to clear all history?")) {
+      return;
+    }
+
+    localStorage.removeItem(HISTORY_KEY);
+    displayHistory();
+  });
+
+// Display saved history when website opens
+displayHistory();
+
+form.addEventListener("submit", async function(event) {
+
+  event.preventDefault();
+
+  const generateBtn = form.querySelector(
+    'button[type="submit"]'
+  );
+
+  const product = document.getElementById("product").value.trim();
+  const price = Number(document.getElementById("price").value);
+
+  const languageValue = document.getElementById("language").value;
+  const styleValue = document.getElementById("style").value;
+
+  const languageLabels = {
+    both: "Telugu + English",
+    english: "English",
+    telugu: "Telugu"
+  };
+
+  const styleLabels = {
+    professional: "Attractive and Professional",
+    creative: "Creative and Trendy",
+    luxury: "Premium and Luxury",
+    friendly: "Friendly and Simple"
+  };
+
+const language = languageValue;
+const style = styleValue;
+
+  if (!product || !Number.isFinite(price) || price <= 0) {
+    output.textContent =
+      "Please enter a valid product name and price.";
+    return;
+  }
+  generateBtn.disabled = true;
+  generateAgainBtn.disabled = true;
+
+successMessage.style.display = "none";
+errorMessage.style.display = "none";
+
+generateBtn.innerHTML =
+  '<span class="loader"></span> Generating AI Content...';
+  output.textContent =
+    "✨ SellSmart AI is creating your marketing content. Please wait...";
+
+  try {
+    const response = await fetch("/api/generate", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json"
+  },
+  body: JSON.stringify({
+    product,
+    price,
+    language,
+    style
+  })
+});
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(
+        result.message || "Content generation failed."
+      );
+    }
+
+    if (!result.data || !result.data.generatedContent) {
+      throw new Error(
+        "AI response was received, but generated content is missing."
+      );
+    }
+    const content = result.data.generatedContent;
+
+    if (!content || !content.trim()) {
+  throw new Error("AI returned an empty response. Please try again.");
+}
+
+    saveHistory({
+      product: product,
+      price: price,
+      language: language,
+      style: style,
+      content: content,
+      date: new Date().toISOString()
+    });
+
+  renderMarketingContent(content, product, price, language);
+
+copyBtn.disabled = false;
+downloadBtn.disabled = false;
+
+// Show success notification
+successMessage.style.display = "block";
+successMessage.textContent =
+  "✓ Marketing content generated successfully!";
+
+  } catch (error) {
+  errorMessage.style.display = "block";
+
+errorMessage.textContent =
+    "⚠️ Sorry! We couldn't generate your content. Please try again in a moment.";
+
+  output.textContent =
+    "Your marketing content could not be generated. Please try again.";
+} finally {
+    generateBtn.disabled = false;
+    generateBtn.textContent = "Generate Content ✨";
+    generateAgainBtn.disabled = false;
+  }
+});
+
+copyBtn.addEventListener("click", async function() {
+  try {
+    await navigator.clipboard.writeText(output.innerText);
+
+    copyBtn.textContent = "Copied Successfully! ✓";
+
+    setTimeout(() => {
+      copyBtn.textContent = "Copy Marketing Content";
+    }, 2000);
+
+  } catch (error) {
+    alert("Please select and copy the content manually.");
+  }
+});
+downloadBtn.addEventListener("click", function() {
+
+  const content = output.innerText.trim();
+
+  if (
+    !content ||
+    content === "Your generated marketing content will appear here."
+  ) {
+    alert("Please generate marketing content first.");
+    return;
+  }
+
+  const blob = new Blob(
+    [content],
+    { type: "text/plain;charset=utf-8" }
+  );
+
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement("a");
+  link.href = url;
+
+  const productName =
+    document.getElementById("product").value.trim()
+    || "SellSmart-AI";
+
+  const safeName = productName.replace(
+    /[^a-z0-9]/gi, "_"
+  );
+
+  link.download = safeName + "_Marketing_Content.txt";
+
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+
+  URL.revokeObjectURL(url);
+
+});
+
+generateAgainBtn.addEventListener("click", () => {
+  form.requestSubmit();
+});
+
+</script>
+
+</body>
+</html>
