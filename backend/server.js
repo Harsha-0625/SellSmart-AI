@@ -23,7 +23,7 @@ const generateLimiter = rateLimit({
     message: "Too many generation requests. Please try again after 15 minutes."
   }
 });
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 // Check API key
 if (!process.env.OPENAI_API_KEY) {
@@ -164,7 +164,7 @@ if (
 });
 
 // Start server
-app.listen(PORT, () => {
+app.listen(PORT, "0.0.0.0", () => {
   console.log(
     `SellSmart AI running at http://localhost:${PORT}`
   );
