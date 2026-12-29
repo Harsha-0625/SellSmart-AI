@@ -249,7 +249,7 @@ app.post("/api/razorpay-webhook", async (req, res) => {
     }
 
     res.json({ received: true });
-
+fetch("/api/generate", {
   } catch (error) {
     console.error("Webhook processing error:", error.message);
     res.sendStatus(500);
