@@ -19,17 +19,20 @@ const supabaseAdmin = createClient(
 app.use(helmet({
   contentSecurityPolicy: false
 }));
+
 // Limit AI generation requests to protect API usage
 const generateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 10,
+  limit: 30,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: {
     success: false,
-    message: "Too many generation requests. Please try again after 15 minutes."
+    message: "Generation limit reached. Please try again after 15 minutes."
   }
 });
+
+
 const PORT = process.env.PORT || 3000;
 
 // Check API key
