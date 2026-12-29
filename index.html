@@ -497,9 +497,35 @@ button:disabled {
 <body>
 
 <header>
+
   <div class="logo">SellSmart <span>AI ✨</span></div>
   <div class="tagline">Your AI Marketing Assistant</div>
 </header>
+
+<section id="authSection">
+    <h2>Welcome to SellSmart AI</h2>
+    <p>Login or create your free account</p>
+
+    <div id="signupForm">
+        <h3>Create Account</h3>
+        <input type="email" id="signupEmail" placeholder="Email address">
+        <input type="password" id="signupPassword" placeholder="Password">
+        <button onclick="signUp()">Sign Up</button>
+    </div>
+
+    <div id="loginForm">
+        <h3>Login</h3>
+        <input type="email" id="loginEmail" placeholder="Email address">
+        <input type="password" id="loginPassword" placeholder="Password">
+        <button onclick="logIn()">Login</button>
+    </div>
+
+    <button id="logoutBtn" onclick="logOut()" style="display:none;">
+        Logout
+    </button>
+
+    <p id="authMessage"></p>
+</section>
 
 <main>
 
@@ -530,7 +556,40 @@ button:disabled {
   </section>
   <div class="container">
 
-    <section class="card">
+    <section class="card" id="pricingSection">
+  <h2 style="text-align:center;">Choose Your Plan</h2>
+  <p style="text-align:center;">
+    Start free and upgrade when your business grows.
+  </p>
+
+  <div style="display:flex; flex-wrap:wrap; gap:20px; justify-content:center;">
+
+    <div class="card" style="flex:1; min-width:220px;">
+      <h3>Free Plan</h3>
+      <h2>₹0 <small>/ month</small></h2>
+      <p>✓ 10 generations per month</p>
+      <p>✓ Telugu + English</p>
+      <p>✓ All marketing styles</p>
+      <p>✓ Copy content</p>
+    </div>
+
+    <div class="card" style="flex:1; min-width:220px; border:2px solid #673de6;">
+      <h3>✨ Premium Plan</h3>
+      <h2>₹169 <small>/ month</small></h2>
+      <p>✓ Unlimited generations</p>
+      <p>✓ Telugu + English</p>
+      <p>✓ All marketing styles</p>
+      <p>✓ Copy and download content</p>
+      <p>✓ Premium access</p>
+
+    <button type="button" id="upgradeBtn">
+  Upgrade to Premium – ₹169/month
+</button>
+    </div>
+
+  </div>
+</section>
+    <section class="card" id="generatorSection" style="display:none;">
       <h2>✨ Create Marketing Content</h2>
 
       <form id="productForm">
@@ -981,24 +1040,34 @@ const style = styleValue;
 successMessage.style.display = "none";
 errorMessage.style.display = "none";
 
-generateBtn.innerHTML =
+
   '<span class="loader"></span> Generating AI Content...';
   output.textContent =
     "✨ SellSmart AI is creating your marketing content. Please wait...";
 
-  try {
+try {
+    // Get the logged-in user's Supabase session
+    const { data: { session }, error: sessionError } =
+      await supabaseClient.auth.getSession();
+
+    if (sessionError || !session) {
+      throw new Error("Please log in again to generate content.");
+    }
+
+    // Send the access token to the backend
     const response = await fetch("/api/generate", {
-  method: "POST",
-  headers: {
-    "Content-Type": "application/json"
-  },
-  body: JSON.stringify({
-    product,
-    price,
-    language,
-    style
-  })
-});
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + session.access_token
+      },
+      body: JSON.stringify({
+        product,
+        price,
+        language,
+        style
+      })
+    });
 
     const result = await response.json();
 
@@ -1039,13 +1108,13 @@ successMessage.textContent =
   "✓ Marketing content generated successfully!";
 
   } catch (error) {
-  errorMessage.style.display = "block";
+    errorMessage.style.display = "block";
 
-errorMessage.textContent =
-    "⚠️ Sorry! We couldn't generate your content. Please try again in a moment.";
+    errorMessage.textContent =
+      "⚠️ " + (error.message || "Sorry! We couldn't generate your content. Please try again.");
 
-  output.textContent =
-    "Your marketing content could not be generated. Please try again.";
+    output.textContent =
+      "Your marketing content could not be generated. Please try again.";
 } finally {
     generateBtn.disabled = false;
     generateBtn.textContent = "Generate Content ✨";
@@ -1111,6 +1180,129 @@ generateAgainBtn.addEventListener("click", () => {
   form.requestSubmit();
 });
 
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://ebqxhpppqkcqcnswfjna.supabase.co";
+const SUPABASE_KEY = "sb_publishable_wHnAfCAa0rsKKwodoUN22A_O9GODT9E";
+
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+</script>
+
+<script>
+async function signUp() {
+    const email = document.getElementById("signupEmail").value;
+    const password = document.getElementById("signupPassword").value;
+    const message = document.getElementById("authMessage");
+
+    if (!email || !password) {
+        message.innerText = "Please enter email and password.";
+        return;
+    }
+
+    const { data, error } = await supabaseClient.auth.signUp({
+        email: email,
+        password: password
+    });
+
+    if (error) {
+        message.innerText = error.message;
+    } else {
+        message.innerText = "Account created successfully!";
+    }
+}
+
+async function logIn() {
+    const email = document.getElementById("loginEmail").value;
+    const password = document.getElementById("loginPassword").value;
+    const message = document.getElementById("authMessage");
+
+    if (!email || !password) {
+        message.innerText = "Please enter email and password.";
+        return;
+    }
+
+    const { data, error } = await supabaseClient.auth.signInWithPassword({
+        email: email,
+        password: password
+    });
+
+    if (error) {
+        message.innerText = error.message;
+    } else {
+        message.innerText = "Login successful!";
+        updateAuthUI(data.user);
+    }
+}
+
+async function logOut() {
+    const { error } = await supabaseClient.auth.signOut();
+
+    if (error) {
+        document.getElementById("authMessage").innerText = error.message;
+        return;
+    }
+
+    document.getElementById("authMessage").innerText = "Logged out successfully!";
+    updateAuthUI(null);
+}
+
+function updateAuthUI(user) {
+    document.getElementById("signupForm").style.display = user ? "none" : "block";
+    document.getElementById("loginForm").style.display = user ? "none" : "block";
+    document.getElementById("logoutBtn").style.display = user ? "block" : "none";
+
+    document.getElementById("generatorSection").style.display =
+        user ? "block" : "none";
+}
+
+// Start Razorpay Premium subscription
+document.getElementById("upgradeBtn").addEventListener("click", async function () {
+    const upgradeBtn = this;
+
+    try {
+        upgradeBtn.disabled = true;
+        upgradeBtn.textContent = "Connecting to Razorpay...";
+
+        const { data: { session }, error } =
+            await supabaseClient.auth.getSession();
+
+        if (error || !session) {
+            throw new Error("Please log in before upgrading.");
+        }
+
+        const response = await fetch("/api/create-subscription", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + session.access_token
+            }
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success || !result.checkoutUrl) {
+            throw new Error(result.message || "Unable to start payment.");
+        }
+
+        window.location.href = result.checkoutUrl;
+
+    } catch (error) {
+        alert(error.message);
+        upgradeBtn.disabled = false;
+        upgradeBtn.textContent = "Upgrade to Premium – ₹169/month";
+    }
+});
+
+async function checkLogin() {
+    const { data } = await supabaseClient.auth.getSession();
+    updateAuthUI(data.session ? data.session.user : null);
+}
+
+checkLogin();
 </script>
 
 </body>
