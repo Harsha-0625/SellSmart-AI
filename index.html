@@ -74,18 +74,24 @@ main {
   padding: 20px;
 }
 
+
+
 .hero {
-  text-align: center;
-  margin: 45px auto 40px;
-  padding: 20px;
-  max-width: 850px;
+  text-align: left;
+  margin: 10px 0 30px;
+  padding: 35px;
+  max-width: 100%;
+  background: linear-gradient(135deg, #eee6ff, #d9c7ff);
+  border: 1px solid rgba(103, 61, 230, 0.10);
+  border-radius: 20px;
+  box-shadow: 0 8px 25px rgba(40, 20, 90, 0.05);
 }
 
 .hero h1 {
-  font-size: 42px;
+  font-size: 38px;
   font-weight: 800;
-  letter-spacing: -1.5px;
-  line-height: 1.2;
+  letter-spacing: -1.2px;
+  line-height: 1.25;
   margin-bottom: 16px;
   color: #202039;
 }
@@ -99,17 +105,21 @@ main {
 }
 
 .hero p {
-  color: #6b6880;
+  color: #625b78;
   font-size: 17px;
-  line-height: 1.8;
-  max-width: 650px;
-  margin: 0 auto;
+  line-height: 1.9;
+  max-width: 680px;
+  margin: 10px 0 0;
+  font-weight: 400;
 }
 
 @media (max-width: 700px) {
+  .hero {
+    padding: 22px;
+  }
+
   .hero h1 {
-    font-size: 30px;
-    letter-spacing: -0.8px;
+    font-size: 28px;
   }
 
   .hero p {
@@ -201,7 +211,15 @@ button {
   box-shadow: 0 5px 15px rgba(103, 61, 230, 0.20);
   transition: all 0.25s ease;
 }
+button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(103, 61, 230, 0.30);
+  filter: brightness(1.05);
+}
 
+button:active {
+  transform: translateY(0);
+}
 button:hover:not(:disabled) {
   background: linear-gradient(135deg, #542acb, #7142e8);
   transform: translateY(-2px);
@@ -310,10 +328,19 @@ footer {
     padding: 18px 5%;
   }
 
-  .card {
-    padding: 22px;
-    border-radius: 16px;
-  }
+ .card {
+  background: #ffffff;
+  padding: 30px;
+  border-radius: 20px;
+  border: 1px solid rgba(103, 61, 230, 0.10);
+  box-shadow: 0 8px 28px rgba(40, 20, 90, 0.06);
+  margin-bottom: 25px;
+  transition: box-shadow 0.25s ease;
+}
+
+.card:hover {
+  box-shadow: 0 12px 32px rgba(40, 20, 90, 0.10);
+}
 
   button {
     max-width: 100%;
@@ -324,6 +351,26 @@ footer {
   textarea {
     max-width: 100%;
   }
+  input,
+select,
+textarea {
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid #ded8ee;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #202039;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: #673de6;
+  box-shadow: 0 0 0 3px rgba(103, 61, 230, 0.12);
+}
 }
 
 @media (max-width: 400px) {
@@ -378,6 +425,17 @@ footer {
 }
 #clearHistoryBtn {
   margin-top: 20px;
+  max-width: 220px;
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  color: #ffffff;
+  border-radius: 12px;
+  padding: 13px 20px;
+  font-weight: 600;
+  box-shadow: 0 5px 15px rgba(220, 38, 38, 0.18);
+}
+
+#clearHistoryBtn:hover {
+  background: linear-gradient(135deg, #dc2626, #b91c1c);
 }
 /* Dashboard Statistics */
 .stats-grid {
@@ -387,15 +445,23 @@ footer {
   margin-bottom: 30px;
 }
 
+
 .stat-card {
-  background: linear-gradient(145deg, #ffffff, #f8f5ff);
-  padding: 25px 20px;
+  background: linear-gradient(145deg, #ffffff, #f3edff);
+  padding: 30px 24px;
   border-radius: 18px;
-  border: 1px solid rgba(103, 61, 230, 0.10);
-  box-shadow: 0 8px 25px rgba(40, 20, 90, 0.06);
+  border: 1px solid rgba(103, 61, 230, 0.15);
+  box-shadow: 0 8px 25px rgba(40, 20, 90, 0.07);
   text-align: center;
   transition: transform 0.25s ease, box-shadow 0.25s ease;
+  min-height: 135px;
 }
+
+.stat-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 14px 30px rgba(40, 20, 90, 0.12);
+}
+
 
 .stat-card:hover {
   transform: translateY(-4px);
@@ -409,12 +475,17 @@ footer {
   margin-bottom: 12px;
 }
 
+
 .stat-card p {
   color: #673de6;
-  font-size: 28px;
+  font-size: 32px;
   font-weight: 800;
   overflow-wrap: anywhere;
+  margin-top: 14px;
+  margin-bottom: 5px;
+  letter-spacing: -1px;
 }
+
 .stats-grid {
   grid-template-columns: 1fr;
   gap: 14px;
@@ -460,12 +531,14 @@ button:disabled {
 }
 .policy-section {
   max-width: 900px;
-  margin: 50px auto;
+  margin: 30px auto;
   padding: 35px;
-  background: #ffffff;
-  border-radius: 16px;
-  box-shadow: 0 4px 20px rgba(32, 32, 57, 0.06);
-  line-height: 1.8;
+  background: linear-gradient(145deg, #ffffff, #faf8ff);
+  border: 1px solid rgba(103, 61, 230, 0.12);
+  border-radius: 20px;
+  box-shadow: 0 8px 25px rgba(40, 20, 90, 0.06);
+  line-height: 1.9;
+  color: #625b78;
 }
 
 .policy-section h2 {
@@ -488,6 +561,180 @@ button:disabled {
   .policy-section {
     margin: 25px 15px;
     padding: 22px;
+  }
+}
+
+
+/* SellSmart AI - New Dashboard Layout */
+
+.app-layout {
+  display: flex;
+  min-height: 80vh;
+}
+
+
+.sidebar {
+  width: 245px;
+  min-width: 245px;
+  background: #ffffff;
+  border-right: 1px solid #e8e4f5;
+  padding: 30px 18px;
+  min-height: 100vh;
+  box-shadow: 3px 0 15px rgba(40, 20, 90, 0.04);
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+}
+
+.sidebar h3 {
+  color: #673de6;
+  padding: 10px;
+  margin-bottom: 25px;
+}
+
+
+.sidebar button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  color: #55516b;
+  box-shadow: none;
+  padding: 14px 16px;
+  margin: 6px 0;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  border: none;
+  cursor: pointer;
+}
+
+.sidebar button:hover {
+  background: #f7f4ff;
+  color: #673de6;
+}
+
+.sidebar button.active {
+  background: #673de6;
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(103, 61, 230, 0.2);
+}
+
+
+.page-content {
+  flex: 1;
+  min-width: 0;
+  padding: 30px;
+}
+
+.dashboard-page {
+  display: none;
+}
+
+.dashboard-page.active {
+  display: block;
+}
+
+@media (max-width: 700px) {
+  .app-layout {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: 100%;
+    min-width: 0;
+    border-right: none;
+    border-bottom: 1px solid #e8e4f5;
+    padding: 12px;
+  }
+
+  .sidebar nav {
+    display: flex;
+    overflow-x: auto;
+    gap: 6px;
+  }
+
+  .sidebar button {
+    min-width: max-content;
+    width: auto;
+    margin: 0;
+  }
+
+  .page-content {
+    padding: 16px;
+  }
+}
+
+#pricingSection .card {
+  flex: 1;
+  min-width: 220px;
+  padding: 30px 25px;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #ffffff, #f8f5ff);
+  box-shadow: 0 8px 25px rgba(40, 20, 90, 0.07);
+}
+
+#pricingSection .card h3 {
+  font-size: 22px;
+  color: #202039;
+  margin-bottom: 15px;
+}
+
+#pricingSection .card h2 {
+  font-size: 32px;
+  color: #673de6;
+  margin-bottom: 20px;
+}
+
+#pricingSection .card p {
+  color: #625b78;
+  line-height: 1.8;
+  font-size: 15px;
+}
+@media (max-width: 700px) {
+  .app-layout {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .sidebar {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: auto;
+    position: relative;
+    padding: 12px;
+  }
+
+  .sidebar nav {
+    display: flex;
+    overflow-x: auto;
+    gap: 6px;
+  }
+
+  .sidebar button {
+    min-width: max-content;
+    width: auto;
+    margin: 0;
+  }
+
+  .page-content {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    padding: 16px;
+  }
+
+  .dashboard-page.active {
+    display: block;
+    width: 100%;
+  }
+
+  .stats-grid {
+    grid-template-columns: 1fr;
   }
 }
 </style>
@@ -528,12 +775,32 @@ button:disabled {
 </section>
 
 <main>
+  <div class="app-layout">
+
+    <aside class="sidebar">
+      <h3>SellSmart AI</h3>
+
+      <nav>
+        <button class="active" onclick="showPage('dashboardPage', this)">Dashboard</button>
+        <button onclick="showPage('generatorPage', this)">Generate Content</button>
+        <button onclick="showPage('historyPage', this)">History</button>
+        <button onclick="showPage('pricingPage', this)">Subscription</button>
+        <button onclick="showPage('accountPage', this)">Account & Support</button>
+      </nav>
+    </aside>
+
+    <div class="page-content">
+
+<section id="dashboardPage" class="dashboard-page active">
 
   <section class="hero">
     <h1>Grow Your Business with <span>AI</span></h1>
-    <p>Create attractive product descriptions and marketing
-    captions for your business in seconds.</p>
+    <p>
+      Create attractive product descriptions and marketing
+      captions for your business in seconds.
+    </p>
   </section>
+
   <!-- Dashboard Statistics -->
   <section class="stats-grid">
 
@@ -552,11 +819,13 @@ button:disabled {
       <p id="latestGeneration">None yet</p>
     </div>
 
-
   </section>
+
+</section>
   <div class="container">
 
-    <section class="card" id="pricingSection">
+    <section id="pricingPage" class="dashboard-page">
+  <section class="card" id="pricingSection">
   <h2 style="text-align:center;">Choose Your Plan</h2>
   <p style="text-align:center;">
     Start free and upgrade when your business grows.
@@ -588,8 +857,11 @@ button:disabled {
     </div>
 
   </div>
+  </section>
 </section>
-    <section class="card" id="generatorSection" style="display:none;">
+<section id="generatorPage" class="dashboard-page">
+
+<section class="card" id="generatorSection" style="display:none;">
       <h2>✨ Create Marketing Content</h2>
 
       <form id="productForm">
@@ -660,14 +932,16 @@ button:disabled {
       <button id="copyBtn" type="button" disabled>
   Copy Marketing Content
 </button>
-      <button id="downloadBtn" type="button"
+<button id="downloadBtn" type="button"
 style="background:#16834a;" disabled>
   Download Marketing Content ⬇
 </button>
-    </section>
+</section>
 
-  </div>
-
+</section>
+</div>
+</section>
+<section id="historyPage" class="dashboard-page">
 <section class="card" id="historyCard" style="margin-top:25px;">
   <h2>📚 Marketing Generation History</h2>
 
@@ -675,8 +949,9 @@ style="background:#16834a;" disabled>
     Your previous generations will appear here.
   </p>
 
-  <div id="historyList"></div>
-
+  <div id="historyList">
+  </div>
+</section>
   <button
     type="button"
     id="clearHistoryBtn"
@@ -684,9 +959,9 @@ style="background:#16834a;" disabled>
     Clear History
   </button>
 </section>
+<section id="accountPage" class="dashboard-page">
 
-</main>
-<section id="privacy-policy" class="policy-section">
+ <section id="privacy-policy" class="policy-section">
   <h2>Privacy Policy</h2>
 
   <p>Last updated: December 28, 2026</p>
@@ -711,12 +986,10 @@ style="background:#16834a;" disabled>
   <h3>6. Contact</h3>
   <p>For privacy questions, contact us at <a href="mailto:support.sellsmartai@gmail.com">support.sellsmartai@gmail.com</a>.</p>
 </section>
-
 <section id="terms-conditions" class="policy-section">
   <h2>Terms & Conditions</h2>
 
   <p>Last updated: December 28, 2026</p>
-
   <h3>1. Acceptance of Terms</h3>
   <p>By using SellSmart AI, you agree to these Terms & Conditions.</p>
 
@@ -724,8 +997,7 @@ style="background:#16834a;" disabled>
   <p>SellSmart AI helps users generate AI-powered product descriptions, headlines, captions, hashtags, and marketing content.</p>
 
   <h3>3. User Responsibilities</h3>
-  <p>You are responsible for the accuracy of the product information you provide and for reviewing generated content before publishing it.</p>
-
+<p>You are responsible for the accuracy of the product information you provide and for reviewing generated content before publishing it.</p>
   <h3>4. AI-Generated Content</h3>
   <p>AI-generated content may contain errors or inaccurate statements. We do not guarantee sales, engagement, or business results.</p>
 
@@ -741,6 +1013,10 @@ style="background:#16834a;" disabled>
   <h3>8. Contact</h3>
   <p>For questions about these terms, contact us at <a href="mailto:support.sellsmartai@gmail.com">support.sellsmartai@gmail.com</a></p>
 </section>
+</section>
+</div>
+</div>
+</main>
 
 <footer>
   <p>© 2026 SellSmart AI. All rights reserved.</p>
@@ -1251,12 +1527,52 @@ async function logOut() {
 }
 
 function updateAuthUI(user) {
-    document.getElementById("signupForm").style.display = user ? "none" : "block";
-    document.getElementById("loginForm").style.display = user ? "none" : "block";
-    document.getElementById("logoutBtn").style.display = user ? "block" : "none";
+    document.getElementById("signupForm").style.display =
+        user ? "none" : "block";
+
+    document.getElementById("loginForm").style.display =
+        user ? "none" : "block";
+
+    document.getElementById("logoutBtn").style.display =
+        user ? "block" : "none";
 
     document.getElementById("generatorSection").style.display =
         user ? "block" : "none";
+
+    const sidebar = document.querySelector(".sidebar");
+
+    if (sidebar) {
+        sidebar.style.display = user ? "block" : "none";
+    }
+
+    if (user) {
+        showPage("dashboardPage",
+            document.querySelector(".sidebar button"));
+    }
+}
+
+function showPage(pageId, button) {
+
+    // Hide all pages
+    document.querySelectorAll(".dashboard-page").forEach(page => {
+        page.classList.remove("active");
+    });
+
+    // Show selected page
+    const selectedPage = document.getElementById(pageId);
+
+    if (selectedPage) {
+        selectedPage.classList.add("active");
+    }
+
+    // Update sidebar button
+    document.querySelectorAll(".sidebar button").forEach(btn => {
+        btn.classList.remove("active");
+    });
+
+    if (button) {
+        button.classList.add("active");
+    }
 }
 
 // Start Razorpay Premium subscription
@@ -1304,6 +1620,8 @@ async function checkLogin() {
 
 checkLogin();
 </script>
+<script>
 
+</script>
 </body>
 </html>
