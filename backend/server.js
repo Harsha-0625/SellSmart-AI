@@ -32,7 +32,6 @@ const generateLimiter = rateLimit({
   }
 });
 
-
 const PORT = process.env.PORT || 3000;
 
 // Check API key
@@ -251,8 +250,8 @@ app.post("/api/razorpay-webhook", async (req, res) => {
       }
     }
 
-    res.json({ received: true });
-fetch("/api/generate", {
+      res.json({ received: true });
+
   } catch (error) {
     console.error("Webhook processing error:", error.message);
     res.sendStatus(500);
