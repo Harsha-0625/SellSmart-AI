@@ -1103,8 +1103,8 @@ button:disabled {
     </div>
 
     <div class="feature-card">
-      <h3>🌐 Telugu & English</h3>
-      <p>Create marketing content in Telugu, English, or both languages.</p>
+      <h3>🌐 Telugu, Hindi & English</h3>
+      <p>Create marketing content in Telugu, Hindi, English, or any combination of these languages.</p>
     </div>
 
     <div class="feature-card">
@@ -1140,7 +1140,7 @@ button:disabled {
     <div class="testimonial-card">
       <h3>🌐 Local Language Support</h3>
       <p>
-        Create marketing content in Telugu and English
+        Create marketing content in Telugu, Hindi and English
         to communicate with more customers.
       </p>
       <span>Benefit 02</span>
@@ -1172,7 +1172,7 @@ button:disabled {
       <div class="landing-price">₹0 <span>/ forever</span></div>
       <ul>
         <li>Basic AI content generation</li>
-        <li>Telugu and English support</li>
+        <li>Telugu, Hindi and English support</li>
         <li>Marketing captions</li>
         <li>Basic content tools</li>
       </ul>
@@ -1188,7 +1188,7 @@ button:disabled {
       <div class="landing-price">₹169 <span>/ month</span></div>
       <ul>
         <li>Premium AI content generation</li>
-        <li>Telugu and English support</li>
+        <li>Telugu, Hindi and English support</li>
         <li>Advanced marketing content</li>
         <li>Premium features</li>
       </ul>
@@ -1243,7 +1243,7 @@ button:disabled {
   </button>
 
   <p style="font-size:14px; margin-top:15px;">
-    Supports Telugu and English | Free plan available
+    Supports Telugu, Hindi and English | Free plan available
   </p>
 </section>
 
@@ -1283,7 +1283,7 @@ button:disabled {
       <h3>Free Plan</h3>
       <h2>₹0 <small>/ month</small></h2>
       <p>✓ 10 generations per month</p>
-      <p>✓ Telugu + English</p>
+      <p>✓ Telugu + Hindi + English</p>
       <p>✓ All marketing styles</p>
       <p>✓ Copy content</p>
     </div>
@@ -1292,7 +1292,7 @@ button:disabled {
       <h3>✨ Premium Plan</h3>
       <h2>₹169 <small>/ month</small></h2>
       <p>✓ Unlimited generations</p>
-      <p>✓ Telugu + English</p>
+      <p>✓ Telugu + Hindi + English</p>
       <p>✓ All marketing styles</p>
       <p>✓ Copy and download content</p>
       <p>✓ Premium access</p>
@@ -1348,11 +1348,14 @@ button:disabled {
 
         <label>Content Language</label>
         <select id="language">
-          <option value="both">Telugu + English</option>
-          <option value="english">English</option>
           <option value="telugu">Telugu</option>
+          <option value="english">English</option>
+          <option value="hindi">Hindi</option>
+          <option value="telugu_english">Telugu + English</option>
+          <option value="hindi_english">Hindi + English</option>
+          <option value="telugu_hindi">Telugu + Hindi</option>
+          <option value="all">Telugu + Hindi + English</option>
         </select>
-
         <label>Marketing Style</label>
         <select id="style">
           <option value="professional">Attractive & Professional</option>
@@ -1360,7 +1363,6 @@ button:disabled {
           <option value="luxury">Premium & Luxury</option>
           <option value="friendly">Friendly & Simple</option>
         </select>
-
         <button type="submit">Generate Content ✨</button>
 
 <button
@@ -1573,7 +1575,20 @@ function renderMarketingContent(content, product, price, language) {
   output.appendChild(title);
 
   const languageBadge = document.createElement("p");
-  languageBadge.textContent = "🌐 Content Language: " + language;
+
+  const languageDisplayNames = {
+    both: "Telugu + English",
+    english: "English",
+    telugu: "Telugu",
+    hindi: "Hindi",
+    telugu_english: "Telugu + English",
+    hindi_english: "Hindi + English",
+    telugu_hindi: "Telugu + Hindi",
+    all: "Telugu + Hindi + English"
+  };
+
+  languageBadge.textContent =
+    "🌐 Content Language: " + (languageDisplayNames[language] || language);
   languageBadge.style.color = "#673de6";
   languageBadge.style.fontWeight = "bold";
   languageBadge.style.marginBottom = "15px";
@@ -1714,8 +1729,24 @@ function displayHistory() {
     heading.textContent = item.product;
 
     const details = document.createElement("p");
+
+    const languageDisplayNames = {
+      both: "Telugu + English",
+      english: "English",
+      telugu: "Telugu",
+      hindi: "Hindi",
+      telugu_english: "Telugu + English",
+      hindi_english: "Hindi + English",
+      telugu_hindi: "Telugu + Hindi",
+      all: "Telugu + Hindi + English"
+    };
+
+    const savedLanguage =
+      languageDisplayNames[item.language] || item.language || "Not specified";
+
     details.textContent =
       "Price: ₹" + Number(item.price).toLocaleString("en-IN") +
+      " | Language: " + savedLanguage +
       " | " + new Date(item.date).toLocaleString();
 
     const viewButton = document.createElement("button");
@@ -1772,21 +1803,8 @@ form.addEventListener("submit", async function(event) {
   const languageValue = document.getElementById("language").value;
   const styleValue = document.getElementById("style").value;
 
-  const languageLabels = {
-    both: "Telugu + English",
-    english: "English",
-    telugu: "Telugu"
-  };
-
-  const styleLabels = {
-    professional: "Attractive and Professional",
-    creative: "Creative and Trendy",
-    luxury: "Premium and Luxury",
-    friendly: "Friendly and Simple"
-  };
-
-const language = languageValue;
-const style = styleValue;
+  const language = languageValue;
+  const style = styleValue;
 
   if (!product || !Number.isFinite(price) || price <= 0) {
     output.textContent =

@@ -337,7 +337,17 @@ if (String(price).length > 10) {
   });
 }
 
-    const validLanguages = ["both", "english", "telugu"];
+const validLanguages = [
+  "both",
+  "english",
+  "telugu",
+  "hindi",
+  "telugu_english",
+  "hindi_english",
+  "telugu_hindi",
+  "all"
+];
+
 const validStyles = ["professional", "creative", "luxury", "friendly"];
 
 if (
@@ -408,8 +418,20 @@ if (usageError) {
         4. Relevant hashtags
         5. Call to action
 
-        If Telugu and English are requested,
-        write naturally in both languages.
+        LANGUAGE RULES:
+        - english: Write entirely in English.
+        - telugu: Write entirely in natural Telugu.
+        - hindi: Write entirely in natural Hindi.
+        - both: Write naturally in Telugu and English.
+        - telugu_english: Write naturally in Telugu and English.
+        - hindi_english: Write naturally in Hindi and English.
+        - telugu_hindi: Write naturally in Telugu and Hindi.
+        - all: Write naturally in Telugu, Hindi, and English.
+
+        For multiple languages, provide each content section
+        in all requested languages.
+        Use natural, grammatically correct language.
+        Do not mix languages unless they are requested.
 
         Do not invent product specifications or features.
         Use only the information provided.
