@@ -850,7 +850,24 @@ button:disabled {
       <p>✓ All marketing styles</p>
       <p>✓ Copy and download content</p>
       <p>✓ Premium access</p>
-      <p id="premiumBillingDate" style="display:none; text-align:center; font-weight:600; color:#673de6;"></p>
+      <p id="premiumBillingDate" 
+       style="display:none; text-align:center; font-weight:600; color:#673de6;"></p>
+
+<div id="subscriptionManagement"
+     style="display:none; margin-top:20px; padding:20px; background:#f8f5ff; border:1px solid #e5ddff; border-radius:14px;">
+
+  <h3 style="text-align:center;">Subscription Management</h3>
+
+  <p>Current Plan: <strong id="currentPlanValue">Premium</strong></p>
+
+  <p>Monthly Price: <strong id="monthlyPriceValue">₹169</strong></p>
+
+  <p>Billing Cycle: <strong id="billingCycleValue">Monthly</strong></p>
+
+  <p>Subscription Status: <strong id="subscriptionStatusValue">Active</strong></p>
+
+</div>
+
     <button type="button" id="upgradeBtn">
   Upgrade to Premium – ₹169/month
 </button>
@@ -1705,7 +1722,19 @@ async function checkLogin() {
         upgradeBtn.textContent = "✓ Premium Active";
         upgradeBtn.disabled = true;
     const billingDate = document.getElementById("premiumBillingDate");
+const managementPanel = document.getElementById("subscriptionManagement");
 
+managementPanel.style.display = "block";
+
+document.getElementById("currentPlanValue").textContent = "Premium";
+document.getElementById("monthlyPriceValue").textContent = "₹169";
+document.getElementById("billingCycleValue").textContent = "Monthly";
+
+document.getElementById("subscriptionStatusValue").textContent =
+    subscription.cancel_at_period_end
+        ? "Cancellation Scheduled"
+        : "Active";
+        
 if (subscription.current_period_end) {
     const formattedDate = new Date(
         subscription.current_period_end
