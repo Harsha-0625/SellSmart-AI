@@ -1434,7 +1434,14 @@ style="background:#16834a;" disabled>
   </button>
 </section>
 <section id="accountPage" class="dashboard-page">
+ <section id="accountDetails" class="policy-section">
+  <h2>Account Details</h2>
 
+  <p>Email: <strong id="accountEmailValue">Loading...</strong></p>
+  <p>Current Plan: <strong id="accountPlanValue">Loading...</strong></p>
+  <p>Subscription Status: <strong id="accountStatusValue">Loading...</strong></p>
+  <p id="accountBillingDateValue" style="display:none;"></p>
+ </section>
  <section id="privacy-policy" class="policy-section">
   <h2>Privacy Policy</h2>
 
@@ -2045,7 +2052,11 @@ function updateAuthUI(user) {
     if (sidebar) {
         sidebar.style.display = user ? "block" : "none";
     }
+    const accountEmail = document.getElementById("accountEmailValue");
 
+    if (accountEmail) {
+        accountEmail.textContent = user ? user.email : "Not logged in";
+    }
     if (user) {
         showPage("dashboardPage",
             document.querySelector(".sidebar button"));
@@ -2193,7 +2204,42 @@ async function checkLogin() {
         console.error("Subscription check error:", error.message);
         return;
     }
+    const accountPlan = document.getElementById("accountPlanValue");
+    const accountStatus = document.getElementById("accountStatusValue");
+    const accountBillingDate = document.getElementById("accountBillingDateValue");
 
+    if (accountPlan && accountStatus) {
+        const isPremium =
+            subscription &&
+            subscription.plan === "premium" &&
+            subscription.status === "active";
+
+        accountPlan.textContent = isPremium ? "Premium" : "Free";
+
+        accountStatus.textContent = isPremium
+            ? (subscription.cancel_at_period_end
+                ? "Cancellation Scheduled"
+                : "Active")
+            : (subscription ? subscription.status : "No active subscription");
+
+        if (accountBillingDate && isPremium && subscription.current_period_end) {
+            const formattedDate = new Date(
+                subscription.current_period_end
+            ).toLocaleDateString("en-IN", {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+                timeZone: "Asia/Kolkata"
+            });
+
+            accountBillingDate.textContent =
+                (subscription.cancel_at_period_end
+                    ? "Premium access until: "
+                    : "Next billing date: ") + formattedDate;
+
+            accountBillingDate.style.display = "block";
+        }
+    }
     if (
         subscription &&
         subscription.plan === "premium" &&
