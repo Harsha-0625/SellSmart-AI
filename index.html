@@ -1615,7 +1615,33 @@ document.getElementById("upgradeBtn").addEventListener("click", async function (
 
 async function checkLogin() {
     const { data } = await supabaseClient.auth.getSession();
-    updateAuthUI(data.session ? data.session.user : null);
+    const user = data.session ? data.session.user : null;
+
+    updateAuthUI(user);
+
+    const upgradeBtn = document.getElementById("upgradeBtn");
+
+    if (!user || !upgradeBtn) return;
+
+    const { data: subscription, error } = await supabaseClient
+        .from("user_subscriptions")
+        .select("plan, status")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+    if (error) {
+        console.error("Subscription check error:", error.message);
+        return;
+    }
+
+    if (
+        subscription &&
+        subscription.plan === "premium" &&
+        subscription.status === "active"
+    ) {
+        upgradeBtn.textContent = "✓ Premium Active";
+        upgradeBtn.disabled = true;
+    }
 }
 
 checkLogin();
