@@ -854,6 +854,15 @@ button:disabled {
     <button type="button" id="upgradeBtn">
   Upgrade to Premium – ₹169/month
 </button>
+<button
+  type="button"
+  id="cancelSubscriptionBtn"
+  style="display:none; margin-top:12px; background:#dc3545; color:white;"
+>
+  Cancel Premium Subscription
+</button>
+
+<p id="cancellationStatus" style="display:none; text-align:center;"></p>
     </div>
 
   </div>
@@ -1613,6 +1622,58 @@ document.getElementById("upgradeBtn").addEventListener("click", async function (
     }
 });
 
+// Schedule Premium subscription cancellation
+document.getElementById("cancelSubscriptionBtn").addEventListener("click", async function () {
+    const cancelBtn = this;
+
+    const confirmed = confirm(
+        "Are you sure you want to cancel your Premium subscription? Your Premium access will continue until the end of your current billing period."
+    );
+
+    if (!confirmed) return;
+
+    try {
+        cancelBtn.disabled = true;
+        cancelBtn.textContent = "Scheduling cancellation...";
+
+        const { data: { session }, error } =
+            await supabaseClient.auth.getSession();
+
+        if (error || !session) {
+            throw new Error("Please log in again.");
+        }
+
+        const response = await fetch("/api/cancel-subscription", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + session.access_token
+            }
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || "Unable to schedule cancellation.");
+        }
+
+        cancelBtn.style.display = "none";
+
+        const status = document.getElementById("cancellationStatus");
+        status.style.display = "block";
+        status.textContent =
+            "Cancellation scheduled. Your Premium access remains active until the end of your billing period.";
+
+        alert(result.message);
+
+    } catch (error) {
+        alert(error.message);
+        cancelBtn.disabled = false;
+        cancelBtn.textContent = "Cancel Premium Subscription";
+    }
+});
+
+
 async function checkLogin() {
     const { data } = await supabaseClient.auth.getSession();
     const user = data.session ? data.session.user : null;
@@ -1620,12 +1681,14 @@ async function checkLogin() {
     updateAuthUI(user);
 
     const upgradeBtn = document.getElementById("upgradeBtn");
+    const cancelBtn = document.getElementById("cancelSubscriptionBtn");
+    const cancellationStatus = document.getElementById("cancellationStatus");
 
     if (!user || !upgradeBtn) return;
 
     const { data: subscription, error } = await supabaseClient
         .from("user_subscriptions")
-        .select("plan, status")
+        .select("plan, status, cancel_at_period_end")
         .eq("user_id", user.id)
         .maybeSingle();
 
@@ -1641,10 +1704,20 @@ async function checkLogin() {
     ) {
         upgradeBtn.textContent = "✓ Premium Active";
         upgradeBtn.disabled = true;
+
+        if (subscription.cancel_at_period_end) {
+            cancelBtn.style.display = "none";
+            cancellationStatus.style.display = "block";
+            cancellationStatus.textContent =
+                "Cancellation scheduled. Your Premium access remains active until the end of your billing period.";
+        } else {
+            cancelBtn.style.display = "inline-block";
+        }
     }
 }
 
 checkLogin();
+
 </script>
 <script>
 
