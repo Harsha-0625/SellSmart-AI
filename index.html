@@ -906,6 +906,108 @@ button:disabled {
     font-size: 24px;
   }
 }
+
+.landing-pricing {
+  padding: 50px 20px;
+  margin: 30px 0;
+  text-align: center;
+}
+
+.landing-pricing h2 {
+  color: #202039;
+  font-size: 30px;
+  font-weight: 800;
+  margin-bottom: 12px;
+}
+
+.pricing-subtitle {
+  color: #625b78;
+  margin-bottom: 35px;
+  font-size: 16px;
+}
+
+.landing-pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 25px;
+  max-width: 850px;
+  margin: auto;
+}
+
+.landing-plan {
+  position: relative;
+  background: #ffffff;
+  padding: 35px 28px;
+  border-radius: 20px;
+  border: 1px solid rgba(103, 61, 230, 0.15);
+  box-shadow: 0 8px 25px rgba(40, 20, 90, 0.06);
+  text-align: left;
+}
+
+.premium-plan {
+  border: 2px solid #673de6;
+  background: linear-gradient(145deg, #ffffff, #f6f1ff);
+}
+
+.landing-plan h3 {
+  color: #202039;
+  font-size: 23px;
+  margin-bottom: 15px;
+}
+
+.landing-price {
+  color: #673de6;
+  font-size: 36px;
+  font-weight: 800;
+  margin-bottom: 25px;
+}
+
+.landing-price span {
+  color: #77718a;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.landing-plan ul {
+  padding-left: 22px;
+  margin-bottom: 25px;
+  color: #625b78;
+  line-height: 2.2;
+}
+
+.landing-plan button {
+  width: 100%;
+  padding: 14px;
+  background: #673de6;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.popular-label {
+  display: inline-block;
+  background: #673de6;
+  color: white;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 15px;
+}
+
+@media (max-width: 700px) {
+  .landing-pricing-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .landing-pricing h2 {
+    font-size: 24px;
+  }
+}
+
 </style>
 
 </head>
@@ -1021,6 +1123,50 @@ button:disabled {
 
   </div>
 </section>
+
+
+<section class="landing-pricing">
+  <h2>Simple Plans for Every Business</h2>
+  <p class="pricing-subtitle">
+    Start free and upgrade when your business grows.
+  </p>
+
+  <div class="landing-pricing-grid">
+
+    <div class="landing-plan">
+      <h3>Free Plan</h3>
+      <div class="landing-price">₹0 <span>/ forever</span></div>
+      <ul>
+        <li>Basic AI content generation</li>
+        <li>Telugu and English support</li>
+        <li>Marketing captions</li>
+        <li>Basic content tools</li>
+      </ul>
+      <button type="button"
+        onclick="showPage('generatorPage', document.querySelectorAll('.sidebar nav button')[1])">
+        Get Started Free
+     </button>
+    </div>
+
+    <div class="landing-plan premium-plan">
+      <span class="popular-label">POPULAR</span>
+      <h3>Premium Plan</h3>
+      <div class="landing-price">₹169 <span>/ month</span></div>
+      <ul>
+        <li>Premium AI content generation</li>
+        <li>Telugu and English support</li>
+        <li>Advanced marketing content</li>
+        <li>Premium features</li>
+      </ul>
+      <button type="button"
+        onclick="showPage('pricingPage', document.querySelector('.sidebar nav button'))">
+        Upgrade to Premium
+      </button>
+    </div>
+
+  </div>
+</section>
+
 
 <main>
   <div class="app-layout">
@@ -1853,9 +1999,14 @@ function showPage(pageId, button) {
     // Show selected page
     const selectedPage = document.getElementById(pageId);
 
-    if (selectedPage) {
-        selectedPage.classList.add("active");
-    }
+  if (selectedPage) {
+    selectedPage.classList.add("active");
+
+    selectedPage.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+}
 
     // Update sidebar button
     document.querySelectorAll(".sidebar button").forEach(btn => {
