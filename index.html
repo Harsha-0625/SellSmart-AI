@@ -850,7 +850,7 @@ button:disabled {
       <p>✓ All marketing styles</p>
       <p>✓ Copy and download content</p>
       <p>✓ Premium access</p>
-
+      <p id="premiumBillingDate" style="display:none; text-align:center; font-weight:600; color:#673de6;"></p>
     <button type="button" id="upgradeBtn">
   Upgrade to Premium – ₹169/month
 </button>
@@ -1688,7 +1688,7 @@ async function checkLogin() {
 
     const { data: subscription, error } = await supabaseClient
         .from("user_subscriptions")
-        .select("plan, status, cancel_at_period_end")
+        .select("plan, status, cancel_at_period_end, current_period_end")
         .eq("user_id", user.id)
         .maybeSingle();
 
@@ -1704,7 +1704,24 @@ async function checkLogin() {
     ) {
         upgradeBtn.textContent = "✓ Premium Active";
         upgradeBtn.disabled = true;
+    const billingDate = document.getElementById("premiumBillingDate");
 
+if (subscription.current_period_end) {
+    const formattedDate = new Date(
+        subscription.current_period_end
+    ).toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "Asia/Kolkata"
+    });
+
+    billingDate.textContent = subscription.cancel_at_period_end
+        ? "Premium access until: " + formattedDate
+        : "Next billing date: " + formattedDate;
+
+    billingDate.style.display = "block";
+}
         if (subscription.cancel_at_period_end) {
             cancelBtn.style.display = "none";
             cancellationStatus.style.display = "block";
