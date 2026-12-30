@@ -177,6 +177,59 @@ app.post("/api/create-subscription", requireAuth, async (req, res) => {
   }
 });
 
+// Schedule Premium subscription cancellation
+app.post("/api/cancel-subscription", requireAuth, async (req, res) => {
+  try {
+    const { data: userSubscription, error: dbError } =
+      await supabaseAdmin
+        .from("user_subscriptions")
+        .select("razorpay_subscription_id, plan, status, current_period_end")
+        .eq("user_id", req.user.id)
+        .maybeSingle();
+
+    if (dbError) {
+      console.error("Cancellation lookup error:", dbError.message);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to retrieve subscription details."
+      });
+    }
+
+    if (
+      !userSubscription ||
+      userSubscription.plan !== "premium" ||
+      userSubscription.status !== "active" ||
+      !userSubscription.razorpay_subscription_id
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "No active Premium subscription found."
+      });
+    }
+
+    const cancelledSubscription =
+      await razorpay.subscriptions.cancel(
+        userSubscription.razorpay_subscription_id,
+        true
+      );
+
+    res.json({
+      success: true,
+      message: "Your Premium cancellation has been scheduled. You will retain Premium access until the end of your current billing period.",
+      currentPeriodEnd: userSubscription.current_period_end
+    });
+
+  } catch (error) {
+    console.error("Subscription cancellation error:", error.message);
+
+    res.status(500).json({
+      success: false,
+      message: "Unable to schedule subscription cancellation. Please try again."
+    });
+  }
+});
+
 // Verify Razorpay webhook notifications
 app.post("/api/razorpay-webhook", async (req, res) => {
   try {
