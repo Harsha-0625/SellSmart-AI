@@ -844,6 +844,68 @@ button:disabled {
   }
 }
 
+.testimonials-section {
+  padding: 45px 20px;
+  margin: 30px 0;
+  text-align: center;
+}
+
+.testimonials-section h2 {
+  color: #202039;
+  font-size: 30px;
+  font-weight: 800;
+  margin-bottom: 12px;
+}
+
+.testimonials-subtitle {
+  color: #625b78;
+  font-size: 16px;
+  margin-bottom: 30px;
+}
+
+.testimonials-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.testimonial-card {
+  background: linear-gradient(145deg, #ffffff, #f8f5ff);
+  padding: 30px 24px;
+  border-radius: 18px;
+  border: 1px solid rgba(103, 61, 230, 0.12);
+  box-shadow: 0 8px 25px rgba(40, 20, 90, 0.05);
+  text-align: left;
+}
+
+.testimonial-card h3 {
+  color: #673de6;
+  font-size: 19px;
+  margin-bottom: 14px;
+}
+
+.testimonial-card p {
+  color: #625b78;
+  font-size: 15px;
+  line-height: 1.8;
+  margin-bottom: 18px;
+}
+
+.testimonial-card span {
+  color: #673de6;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+@media (max-width: 700px) {
+  .testimonials-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .testimonials-section h2 {
+    font-size: 24px;
+  }
+}
 </style>
 
 </head>
@@ -918,6 +980,45 @@ button:disabled {
       <h3>⬇️ Download Content</h3>
       <p>Download your generated content and keep it ready to publish.</p>
     </div>
+  </div>
+</section>
+
+
+<section class="testimonials-section">
+  <h2>Why Choose SellSmart AI?</h2>
+  <p class="testimonials-subtitle">
+    Built to make product marketing easier for Indian sellers.
+  </p>
+
+  <div class="testimonials-grid">
+
+    <div class="testimonial-card">
+      <h3>🚀 Save Time</h3>
+      <p>
+        Create product descriptions and promotional content
+        in seconds instead of writing everything manually.
+      </p>
+      <span>Benefit 01</span>
+    </div>
+
+    <div class="testimonial-card">
+      <h3>🌐 Local Language Support</h3>
+      <p>
+        Create marketing content in Telugu and English
+        to communicate with more customers.
+      </p>
+      <span>Benefit 02</span>
+    </div>
+
+    <div class="testimonial-card">
+      <h3>💜 Easy to Use</h3>
+      <p>
+        Generate, copy and download your marketing content
+        using one simple platform.
+      </p>
+      <span>Benefit 03</span>
+    </div>
+
   </div>
 </section>
 
