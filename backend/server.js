@@ -213,7 +213,17 @@ app.post("/api/cancel-subscription", requireAuth, async (req, res) => {
         userSubscription.razorpay_subscription_id,
         true
       );
+const { error: updateError } = await supabaseAdmin
+  .from("user_subscriptions")
+  .update({
+    cancel_at_period_end: true,
+    updated_at: new Date().toISOString()
+  })
+  .eq("user_id", req.user.id);
 
+if (updateError) {
+  console.error("Cancellation tracking error:", updateError.message);
+}
     res.json({
       success: true,
       message: "Your Premium cancellation has been scheduled. You will retain Premium access until the end of your current billing period.",
