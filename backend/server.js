@@ -695,6 +695,29 @@ if (usageError) {
       max_output_tokens: 700
     });
 
+    if (response.status !== "completed") {
+      console.error("OpenAI response was not completed:", {
+        status: response.status,
+        reason: response.incomplete_details?.reason || null
+      });
+
+      return res.status(502).json({
+        success: false,
+        message: "AI could not complete the content. Please try again."
+      });
+    }
+
+    const generatedContent = response.output_text?.trim();
+
+    if (!generatedContent) {
+      console.error("OpenAI returned empty marketing content.");
+
+      return res.status(502).json({
+        success: false,
+        message: "AI returned empty content. Please try again."
+      });
+    }
+
     res.json({
       success: true,
       message: "AI marketing content generated successfully!",
@@ -703,7 +726,7 @@ if (usageError) {
         price,
         language,
         style,
-        generatedContent: response.output_text
+        generatedContent
       }
     });
 
