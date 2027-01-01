@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -1201,7 +1201,6 @@ button:disabled {
   </div>
 </section>
 
-
 <main>
   <div class="app-layout">
 
@@ -1219,33 +1218,32 @@ button:disabled {
 
     <div class="page-content">
 
-<section id="dashboardPage" class="dashboard-page active">
+      <section id="dashboardPage" class="dashboard-page active">
 
+        <section class="hero">
+          <h1>
+            Create Stunning Marketing Content
+            <span>with AI</span>
+          </h1>
 
-<section class="hero">
-  <h1>
-    Create Stunning Marketing Content
-    <span>with AI</span>
-  </h1>
+          <p>
+            SellSmart AI helps Indian sellers and small businesses
+            create professional product descriptions, Instagram captions,
+            hashtags and promotional content in seconds.
+          </p>
 
-  <p>
-    SellSmart AI helps Indian sellers and small businesses
-    create professional product descriptions, Instagram captions,
-    hashtags and promotional content in seconds.
-  </p>
+          <button
+            type="button"
+            onclick="showPage('generatorPage', document.querySelector('.sidebar nav button:nth-child(2)'))"
+            style="margin-top:20px; padding:14px 28px; border-radius:10px; background:#673de6; color:white; border:none; font-size:16px; font-weight:600; cursor:pointer;"
+          >
+            Generate Content Now
+          </button>
 
-  <button
-    type="button"
-    onclick="showPage('generatorPage', document.querySelector('.sidebar nav button:nth-child(2)'))"
-    style="margin-top:20px; padding:14px 28px; border-radius:10px; background:#673de6; color:white; border:none; font-size:16px; font-weight:600; cursor:pointer;"
-  >
-    ✨ Generate Content Now
-  </button>
-
-  <p style="font-size:14px; margin-top:15px;">
-    Supports Telugu, Hindi and English | Free plan available
-  </p>
-</section>
+          <p style="font-size:14px; margin-top:15px;">
+            Supports Telugu, Hindi and English | Free plan available
+          </p>
+        </section>
 
   <!-- Dashboard Statistics -->
   <section class="stats-grid">
@@ -1312,6 +1310,9 @@ button:disabled {
 
   <p>Subscription Status: <strong id="subscriptionStatusValue">Active</strong></p>
 
+  <p id="premiumBillingDate"
+   style="display:none; text-align:center; color:#673de6; font-weight:bold;">
+</p>
 </div>
 
     <button type="button" id="upgradeBtn">
@@ -1327,13 +1328,13 @@ button:disabled {
 
 <p id="cancellationStatus" style="display:none; text-align:center;"></p>
     </div>
-
   </div>
   </section>
+
 </section>
 <section id="generatorPage" class="dashboard-page">
 
-<section class="card" id="generatorSection" style="display:none;">
+<section class="card" id="generatorSection">
       <h2>✨ Create Marketing Content</h2>
 
       <form id="productForm">
@@ -1564,7 +1565,6 @@ successMessage.style.display = "none";
 errorMessage.style.display = "none";
     copyBtn.disabled = true;
     downloadBtn.disabled = true;
-
     copyBtn.textContent = "Copy Marketing Content";
   }, 0);
 });
@@ -2063,7 +2063,27 @@ function updateAuthUI(user) {
     }
 }
 
-function showPage(pageId, button) {
+
+async function showPage(pageId, button) {
+
+    // Verify that the user is logged in
+    const { data: { session }, error } =
+        await supabaseClient.auth.getSession();
+
+    if (error || !session) {
+        const message = document.getElementById("authMessage");
+
+        if (message) {
+            message.textContent = "Please log in to access your dashboard.";
+        }
+
+        document.getElementById("authSection").scrollIntoView({
+            behavior: "smooth",
+            block: "center"
+        });
+
+        return;
+    }
 
     // Hide all pages
     document.querySelectorAll(".dashboard-page").forEach(page => {
@@ -2073,14 +2093,14 @@ function showPage(pageId, button) {
     // Show selected page
     const selectedPage = document.getElementById(pageId);
 
-  if (selectedPage) {
-    selectedPage.classList.add("active");
+    if (selectedPage) {
+        selectedPage.classList.add("active");
 
-    selectedPage.scrollIntoView({
-        behavior: "smooth",
-        block: "start"
-    });
-}
+        selectedPage.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+    }
 
     // Update sidebar button
     document.querySelectorAll(".sidebar button").forEach(btn => {
@@ -2191,8 +2211,42 @@ async function checkLogin() {
     const upgradeBtn = document.getElementById("upgradeBtn");
     const cancelBtn = document.getElementById("cancelSubscriptionBtn");
     const cancellationStatus = document.getElementById("cancellationStatus");
+    const billingDate = document.getElementById("premiumBillingDate");
+    const managementPanel = document.getElementById("subscriptionManagement");
 
-    if (!user || !upgradeBtn) return;
+    const accountPlan = document.getElementById("accountPlanValue");
+    const accountStatus = document.getElementById("accountStatusValue");
+    const accountBillingDate = document.getElementById("accountBillingDateValue");
+
+    // Default interface: Free plan
+    if (upgradeBtn) {
+        upgradeBtn.textContent = "Upgrade to Premium – ₹169/month";
+        upgradeBtn.disabled = false;
+    }
+
+    if (managementPanel) {
+        managementPanel.style.display = "none";
+    }
+
+    if (cancelBtn) {
+        cancelBtn.style.display = "none";
+        cancelBtn.disabled = false;
+    }
+
+    if (cancellationStatus) {
+        cancellationStatus.style.display = "none";
+        cancellationStatus.textContent = "";
+    }
+
+    if (billingDate) {
+        billingDate.style.display = "none";
+    }
+
+    if (!user) {
+        if (accountPlan) accountPlan.textContent = "Not logged in";
+        if (accountStatus) accountStatus.textContent = "No active subscription";
+        return;
+    }
 
     const { data: subscription, error } = await supabaseClient
         .from("user_subscriptions")
@@ -2204,92 +2258,99 @@ async function checkLogin() {
         console.error("Subscription check error:", error.message);
         return;
     }
-    const accountPlan = document.getElementById("accountPlanValue");
-    const accountStatus = document.getElementById("accountStatusValue");
-    const accountBillingDate = document.getElementById("accountBillingDateValue");
 
-    if (accountPlan && accountStatus) {
-        const isPremium =
-            subscription &&
-            subscription.plan === "premium" &&
-            subscription.status === "active";
+    const isPremium =
+        subscription &&
+        subscription.plan === "premium" &&
+        subscription.status === "active";
 
+    // Account details
+    if (accountPlan) {
         accountPlan.textContent = isPremium ? "Premium" : "Free";
+    }
 
+    if (accountStatus) {
         accountStatus.textContent = isPremium
             ? (subscription.cancel_at_period_end
                 ? "Cancellation Scheduled"
                 : "Active")
             : (subscription ? subscription.status : "No active subscription");
-
-        if (accountBillingDate && isPremium && subscription.current_period_end) {
-            const formattedDate = new Date(
-                subscription.current_period_end
-            ).toLocaleDateString("en-IN", {
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-                timeZone: "Asia/Kolkata"
-            });
-
-            accountBillingDate.textContent =
-                (subscription.cancel_at_period_end
-                    ? "Premium access until: "
-                    : "Next billing date: ") + formattedDate;
-
-            accountBillingDate.style.display = "block";
-        }
     }
-    if (
-        subscription &&
-        subscription.plan === "premium" &&
-        subscription.status === "active"
-    ) {
+
+    // Free or no active Premium subscription
+    if (!isPremium) {
+        if (accountBillingDate) {
+            accountBillingDate.textContent = "";
+        }
+        return;
+    }
+
+    // Premium interface
+    if (upgradeBtn) {
         upgradeBtn.textContent = "✓ Premium Active";
         upgradeBtn.disabled = true;
-    const billingDate = document.getElementById("premiumBillingDate");
-const managementPanel = document.getElementById("subscriptionManagement");
+    }
 
-managementPanel.style.display = "block";
+    if (managementPanel) {
+        managementPanel.style.display = "block";
+    }
 
-document.getElementById("currentPlanValue").textContent = "Premium";
-document.getElementById("monthlyPriceValue").textContent = "₹169";
-document.getElementById("billingCycleValue").textContent = "Monthly";
+    const currentPlanValue = document.getElementById("currentPlanValue");
+    const monthlyPriceValue = document.getElementById("monthlyPriceValue");
+    const billingCycleValue = document.getElementById("billingCycleValue");
+    const subscriptionStatusValue = document.getElementById("subscriptionStatusValue");
 
-document.getElementById("subscriptionStatusValue").textContent =
-    subscription.cancel_at_period_end
-        ? "Cancellation Scheduled"
-        : "Active";
-        
-if (subscription.current_period_end) {
-    const formattedDate = new Date(
-        subscription.current_period_end
-    ).toLocaleDateString("en-IN", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-        timeZone: "Asia/Kolkata"
-    });
+    if (currentPlanValue) currentPlanValue.textContent = "Premium";
+    if (monthlyPriceValue) monthlyPriceValue.textContent = "₹169";
+    if (billingCycleValue) billingCycleValue.textContent = "Monthly";
 
-    billingDate.textContent = subscription.cancel_at_period_end
-        ? "Premium access until: " + formattedDate
-        : "Next billing date: " + formattedDate;
+    if (subscriptionStatusValue) {
+        subscriptionStatusValue.textContent =
+            subscription.cancel_at_period_end
+                ? "Cancellation Scheduled"
+                : "Active";
+    }
 
-    billingDate.style.display = "block";
-}
-        if (subscription.cancel_at_period_end) {
-            cancelBtn.style.display = "none";
+    if (subscription.current_period_end) {
+        const formattedDate = new Date(
+            subscription.current_period_end
+        ).toLocaleDateString("en-IN", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+            timeZone: "Asia/Kolkata"
+        });
+
+        const dateMessage = subscription.cancel_at_period_end
+            ? "Premium access until: " + formattedDate
+            : "Next billing date: " + formattedDate;
+
+        if (billingDate) {
+            billingDate.textContent = dateMessage;
+            billingDate.style.display = "block";
+        }
+
+        if (accountBillingDate) {
+            accountBillingDate.textContent = dateMessage;
+        }
+    }
+
+    if (subscription.cancel_at_period_end) {
+        if (cancelBtn) cancelBtn.style.display = "none";
+
+        if (cancellationStatus) {
             cancellationStatus.style.display = "block";
             cancellationStatus.textContent =
                 "Cancellation scheduled. Your Premium access remains active until the end of your billing period.";
-        } else {
-            cancelBtn.style.display = "inline-block";
         }
+    } else {
+        if (cancelBtn) cancelBtn.style.display = "inline-block";
     }
 }
 
-checkLogin();
 
+
+checkLogin();
 </script>
 <script>
 

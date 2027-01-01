@@ -49,10 +49,32 @@ const razorpay = new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID,
   key_secret: process.env.RAZORPAY_KEY_SECRET
 });
+// Connect to Razorpay Live Mode separately
+const razorpayLive =
+  process.env.RAZORPAY_LIVE_KEY_ID &&
+  process.env.RAZORPAY_LIVE_KEY_SECRET
+    ? new Razorpay({
+        key_id: process.env.RAZORPAY_LIVE_KEY_ID,
+        key_secret: process.env.RAZORPAY_LIVE_KEY_SECRET
+      })
+    : null;
+
+// Select the correct Razorpay client
+function getRazorpayClient(mode) {
+  if (mode === "live") {
+    if (!razorpayLive) {
+      throw new Error("Razorpay Live Mode credentials are missing.");
+    }
+
+    return razorpayLive;
+  }
+
+  return razorpay;
+}
 // Read JSON requests
 app.use(express.json({
   limit: "10kb",
-  verify: (req, res, buf) => {const path = require("path");
+  verify: (req, res, buf) => {
     req.rawBody = buf;
   }
 }));
@@ -126,38 +148,108 @@ app.get("/api/status", (req, res) => {
   });
 });
 
+
 // Create Razorpay Premium subscription
 app.post("/api/create-subscription", requireAuth, async (req, res) => {
   try {
-    const subscription = await razorpay.subscriptions.create({
-      plan_id: process.env.RAZORPAY_PLAN_ID,
+    // Prevent duplicate active Premium subscriptions
+    const { data: currentSubscription, error: currentError } =
+      await supabaseAdmin
+        .from("user_subscriptions")
+        .select("plan, status, razorpay_subscription_id")
+        .eq("user_id", req.user.id)
+        .maybeSingle();
+
+    if (currentError) {
+      console.error("Current subscription lookup error:", currentError.message);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to verify your current subscription."
+      });
+    }
+
+    if (
+      currentSubscription &&
+      currentSubscription.plan === "premium" &&
+      currentSubscription.status === "active" &&
+      currentSubscription.razorpay_subscription_id
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "You already have an active Premium subscription."
+      });
+    }
+
+    const mode = process.env.RAZORPAY_MODE === "live"
+      ? "live"
+      : "test";
+
+    const razorpayClient = getRazorpayClient(mode);
+
+    const planId = mode === "live"
+      ? process.env.RAZORPAY_LIVE_PLAN_ID
+      : process.env.RAZORPAY_PLAN_ID;
+
+    if (!planId) {
+      return res.status(500).json({
+        success: false,
+        message: "Razorpay plan configuration is missing."
+      });
+    }
+
+    const subscription = await razorpayClient.subscriptions.create({
+      plan_id: planId,
       total_count: 12,
       quantity: 1,
       customer_notify: 1,
       notes: {
-        supabase_user_id: req.user.id
+        supabase_user_id: req.user.id,
+        gateway_mode: mode
       }
     });
 
-    // Save the subscription ID against the logged-in user
     const { error: dbError } = await supabaseAdmin
-      .from("user_subscriptions")
-      .upsert({
+      .from("razorpay_subscriptions")
+      .insert({
         user_id: req.user.id,
-        plan: "free",
-        status: "inactive",
+        gateway_mode: mode,
         razorpay_subscription_id: subscription.id,
+        razorpay_plan_id: planId,
+        status: subscription.status || "created",
         updated_at: new Date().toISOString()
-      }, {
-        onConflict: "user_id"
       });
 
     if (dbError) {
       console.error("Subscription database error:", dbError.message);
 
+      try {
+        await razorpayClient.subscriptions.cancel(
+          subscription.id,
+          false
+        );
+
+        console.log(
+          "Unrecorded Razorpay subscription cancelled:",
+          subscription.id
+        );
+
+      } catch (cleanupError) {
+        console.error(
+          "URGENT: Unable to cancel unrecorded Razorpay subscription:",
+          subscription.id,
+          cleanupError.message
+        );
+
+        return res.status(500).json({
+          success: false,
+          message: "Subscription details could not be saved and automatic cancellation failed. Please contact support."
+        });
+      }
+
       return res.status(500).json({
         success: false,
-        message: "Unable to save subscription details. Please try again."
+        message: "Subscription could not be saved. The newly created payment subscription was cancelled. Please try again later."
       });
     }
 
@@ -176,6 +268,7 @@ app.post("/api/create-subscription", requireAuth, async (req, res) => {
     });
   }
 });
+
 
 // Schedule Premium subscription cancellation
 app.post("/api/cancel-subscription", requireAuth, async (req, res) => {
@@ -208,22 +301,69 @@ app.post("/api/cancel-subscription", requireAuth, async (req, res) => {
       });
     }
 
-    const cancelledSubscription =
-      await razorpay.subscriptions.cancel(
-        userSubscription.razorpay_subscription_id,
-        true
-      );
-const { error: updateError } = await supabaseAdmin
-  .from("user_subscriptions")
-  .update({
-    cancel_at_period_end: true,
-    updated_at: new Date().toISOString()
-  })
-  .eq("user_id", req.user.id);
+    // Identify the gateway for this subscription
+    const { data: paymentRecord, error: paymentError } =
+      await supabaseAdmin
+        .from("razorpay_subscriptions")
+        .select("gateway_mode, razorpay_subscription_id")
+        .eq("razorpay_subscription_id", userSubscription.razorpay_subscription_id)
+        .eq("user_id", req.user.id)
+        .maybeSingle();
 
-if (updateError) {
-  console.error("Cancellation tracking error:", updateError.message);
-}
+    if (paymentError || !paymentRecord) {
+      console.error("Payment record lookup error:", paymentError?.message);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to identify the payment gateway. Please contact support."
+      });
+    }
+
+    const razorpayClient = getRazorpayClient(paymentRecord.gateway_mode);
+
+    await razorpayClient.subscriptions.cancel(
+      paymentRecord.razorpay_subscription_id,
+      true
+    );
+
+    const now = new Date().toISOString();
+
+    const { error: paymentUpdateError } = await supabaseAdmin
+      .from("razorpay_subscriptions")
+      .update({
+        cancel_at_period_end: true,
+        updated_at: now
+      })
+      .eq("razorpay_subscription_id", paymentRecord.razorpay_subscription_id)
+      .eq("user_id", req.user.id);
+
+    if (paymentUpdateError) {
+      console.error("Payment cancellation tracking error:", paymentUpdateError.message);
+
+      return res.status(500).json({
+        success: false,
+        message: "Cancellation was sent to Razorpay, but payment records could not be updated. Please contact support before trying again."
+      });
+    }
+
+    const { error: updateError } = await supabaseAdmin
+      .from("user_subscriptions")
+      .update({
+        cancel_at_period_end: true,
+        updated_at: now
+      })
+      .eq("user_id", req.user.id)
+      .eq("razorpay_subscription_id", paymentRecord.razorpay_subscription_id);
+
+    if (updateError) {
+      console.error("Subscription cancellation tracking error:", updateError.message);
+
+      return res.status(500).json({
+        success: false,
+        message: "Cancellation was sent to Razorpay, but account records could not be updated. Please contact support."
+      });
+    }
+
     res.json({
       success: true,
       message: "Your Premium cancellation has been scheduled. You will retain Premium access until the end of your current billing period.",
@@ -240,86 +380,228 @@ if (updateError) {
   }
 });
 
-// Verify Razorpay webhook notifications
-app.post("/api/razorpay-webhook", async (req, res) => {
-  try {
-    const signature = req.headers["x-razorpay-signature"];
 
-    if (!signature || !req.rawBody || !process.env.RAZORPAY_WEBHOOK_SECRET) {
-      return res.sendStatus(400);
-    }
+ // Verify Razorpay webhook notifications
+function createRazorpayWebhookHandler(mode) {
+  return async (req, res) => {
+    try {
+      const signature = req.headers["x-razorpay-signature"];
 
-    const expectedSignature = crypto
-      .createHmac("sha256", process.env.RAZORPAY_WEBHOOK_SECRET)
-      .update(req.rawBody)
-      .digest("hex");
+      const webhookSecret = mode === "live"
+        ? process.env.RAZORPAY_LIVE_WEBHOOK_SECRET
+        : process.env.RAZORPAY_WEBHOOK_SECRET;
 
-    const received = Buffer.from(signature, "utf8");
-    const expected = Buffer.from(expectedSignature, "utf8");
-
-    if (
-      received.length !== expected.length ||
-      !crypto.timingSafeEqual(received, expected)
-    ) {
-      return res.sendStatus(400);
-    }
-
-    const event = req.body.event;
-    const subscription = req.body.payload?.subscription?.entity;
-
-    if (!subscription?.id) {
-      return res.json({ received: true });
-    }
-
-    const activeEvents = ["subscription.activated", "subscription.charged"];
-    const inactiveEvents = [
-      "subscription.cancelled",
-      "subscription.completed",
-      "subscription.halted"
-    ];
-
-    let update = null;
-
-    if (activeEvents.includes(event)) {
-      if (!subscription.current_end) {
+      if (!signature || !req.rawBody || !webhookSecret) {
         return res.sendStatus(400);
       }
 
-      update = {
-        plan: "premium",
-        status: "active",
-        current_period_end: new Date(
-          subscription.current_end * 1000
-        ).toISOString(),
-        updated_at: new Date().toISOString()
-      };
-    } else if (inactiveEvents.includes(event)) {
-      update = {
-        plan: "free",
-        status: event === "subscription.halted" ? "past_due" : "cancelled",
-        updated_at: new Date().toISOString()
-      };
-    }
+      const expectedSignature = crypto
+        .createHmac("sha256", webhookSecret)
+        .update(req.rawBody)
+        .digest("hex");
 
-    if (update) {
-      const { error } = await supabaseAdmin
-        .from("user_subscriptions")
-        .update(update)
-        .eq("razorpay_subscription_id", subscription.id);
+      const received = Buffer.from(signature, "utf8");
+      const expected = Buffer.from(expectedSignature, "utf8");
 
-      if (error) {
-        console.error("Webhook database error:", error.message);
+      if (
+        received.length !== expected.length ||
+        !crypto.timingSafeEqual(received, expected)
+      ) {
+        return res.sendStatus(400);
+      }
+
+      const event = req.body.event;
+      const subscription = req.body.payload?.subscription?.entity;
+
+      if (!subscription?.id) {
+        return res.json({ received: true });
+      }
+
+      const activeEvents = [
+        "subscription.activated",
+        "subscription.charged"
+      ];
+
+      const inactiveEvents = [
+        "subscription.cancelled",
+        "subscription.completed",
+        "subscription.halted"
+      ];
+
+      if (
+        !activeEvents.includes(event) &&
+        !inactiveEvents.includes(event)
+      ) {
+        return res.json({ received: true });
+      }
+
+      if (activeEvents.includes(event) && !subscription.current_end) {
+        return res.sendStatus(400);
+      }
+
+      // Find the matching payment record and gateway
+      const { data: paymentRecord, error: lookupError } =
+        await supabaseAdmin
+          .from("razorpay_subscriptions")
+          .select("user_id, gateway_mode, status")
+          .eq("razorpay_subscription_id", subscription.id)
+          .eq("gateway_mode", mode)
+          .maybeSingle();
+
+      if (lookupError) {
+        console.error("Webhook lookup error:", lookupError.message);
         return res.sendStatus(500);
       }
-    }
 
-      res.json({ received: true });
+      // Ignore subscriptions that do not belong to this gateway
+      if (!paymentRecord) {
+        return res.json({ received: true });
+      }
 
-  } catch (error) {
-    console.error("Webhook processing error:", error.message);
-    res.sendStatus(500);
+      // Do not allow an old activation event to revive a finished subscription
+      if (
+        activeEvents.includes(event) &&
+        ["cancelled", "completed"].includes(paymentRecord.status)
+      ) {
+        console.log(
+          "Ignoring activation event for a cancelled or completed subscription."
+        );
+
+        return res.json({ received: true });
+      }
+
+      const now = new Date().toISOString();
+
+      const paymentUpdate = {
+        status: activeEvents.includes(event)
+          ? "active"
+          : event === "subscription.halted"
+            ? "past_due"
+            : event === "subscription.completed"
+              ? "completed"
+              : "cancelled",
+        updated_at: now
+      };
+
+      if (activeEvents.includes(event)) {
+        paymentUpdate.current_period_end = new Date(
+          subscription.current_end * 1000
+        ).toISOString();
+      }
+
+      const { error: paymentUpdateError } = await supabaseAdmin
+        .from("razorpay_subscriptions")
+        .update(paymentUpdate)
+        .eq("razorpay_subscription_id", subscription.id)
+        .eq("gateway_mode", mode);
+
+      if (paymentUpdateError) {
+        console.error("Payment webhook update error:", paymentUpdateError.message);
+        return res.sendStatus(500);
+      }
+
+ // Safely synchronize the user's Premium account access
+const { data: currentAccount, error: accountLookupError } =
+  await supabaseAdmin
+    .from("user_subscriptions")
+    .select("user_id, plan, status, razorpay_subscription_id")
+    .eq("user_id", paymentRecord.user_id)
+    .maybeSingle();
+
+if (accountLookupError) {
+  console.error("Account lookup error:", accountLookupError.message);
+  return res.sendStatus(500);
+}
+
+if (activeEvents.includes(event)) {
+
+  // Never overwrite a different active Premium subscription
+  if (
+    currentAccount &&
+    currentAccount.plan === "premium" &&
+    currentAccount.status === "active" &&
+    currentAccount.razorpay_subscription_id &&
+    currentAccount.razorpay_subscription_id !== subscription.id
+  ) {
+    console.log(
+      "Another active Premium subscription already exists. Account unchanged."
+    );
+
+    return res.json({ received: true });
   }
-});
+
+  const accountUpdate = {
+    plan: "premium",
+    status: "active",
+    razorpay_subscription_id: subscription.id,
+    current_period_end: paymentUpdate.current_period_end,
+    cancel_at_period_end: false,
+    updated_at: now
+  };
+
+  let accountResult;
+
+  if (currentAccount) {
+    accountResult = await supabaseAdmin
+      .from("user_subscriptions")
+      .update(accountUpdate)
+      .eq("user_id", paymentRecord.user_id);
+  } else {
+    accountResult = await supabaseAdmin
+      .from("user_subscriptions")
+      .insert({
+        user_id: paymentRecord.user_id,
+        ...accountUpdate
+      });
+  }
+
+  if (accountResult.error) {
+    console.error("Account activation error:", accountResult.error.message);
+    return res.sendStatus(500);
+  }
+
+} else {
+
+  // An old subscription event must not downgrade a newer subscription
+  if (
+    currentAccount &&
+    currentAccount.razorpay_subscription_id === subscription.id
+  ) {
+    const { error: accountUpdateError } = await supabaseAdmin
+      .from("user_subscriptions")
+      .update({
+        plan: "free",
+        status: event === "subscription.halted" ? "past_due" : "cancelled",
+        updated_at: now
+      })
+      .eq("user_id", paymentRecord.user_id)
+      .eq("razorpay_subscription_id", subscription.id);
+
+    if (accountUpdateError) {
+      console.error("Account webhook update error:", accountUpdateError.message);
+      return res.sendStatus(500);
+    }
+  }
+}
+      return res.json({ received: true });
+
+    } catch (error) {
+      console.error("Webhook processing error:", error.message);
+      return res.sendStatus(500);
+    }
+  };
+}
+// Test Mode webhook (existing URL)
+app.post(
+  "/api/razorpay-webhook",
+  createRazorpayWebhookHandler("test")
+);
+
+// Live Mode webhook (separate URL)
+app.post(
+  "/api/razorpay-webhook-live",
+  createRazorpayWebhookHandler("live")
+);
 
 // Generate AI marketing content
 app.post("/api/generate", generateLimiter, requireAuth, async (req, res) => {
