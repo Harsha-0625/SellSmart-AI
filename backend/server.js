@@ -381,10 +381,11 @@ app.post("/api/cancel-subscription", requireAuth, async (req, res) => {
 });
 
 
- // Verify Razorpay webhook notifications
+// Verify Razorpay webhook notifications safely
 function createRazorpayWebhookHandler(mode) {
   return async (req, res) => {
     try {
+      // 1. Verify webhook signature
       const signature = req.headers["x-razorpay-signature"];
 
       const webhookSecret = mode === "live"
@@ -410,40 +411,44 @@ function createRazorpayWebhookHandler(mode) {
         return res.sendStatus(400);
       }
 
-      const event = req.body.event;
-      const subscription = req.body.payload?.subscription?.entity;
+      // 2. Validate event details
+      const event = req.body?.event;
+      const subscription = req.body?.payload?.subscription?.entity;
+      const eventId = req.headers["x-razorpay-event-id"];
+      const eventCreatedAt = Number(req.body?.created_at);
 
-      if (!subscription?.id) {
+const supportedEvents = [
+  "subscription.authenticated",
+  "subscription.pending",
+  "subscription.activated",
+  "subscription.updated",
+  "subscription.charged",
+  "subscription.cancelled",
+  "subscription.completed",
+  "subscription.halted",
+  "subscription.paused",
+  "subscription.resumed"
+];
+
+      if (!supportedEvents.includes(event)) {
         return res.json({ received: true });
       }
-
-      const activeEvents = [
-        "subscription.activated",
-        "subscription.charged"
-      ];
-
-      const inactiveEvents = [
-        "subscription.cancelled",
-        "subscription.completed",
-        "subscription.halted"
-      ];
 
       if (
-        !activeEvents.includes(event) &&
-        !inactiveEvents.includes(event)
+        !subscription?.id ||
+        typeof eventId !== "string" ||
+        !eventId.trim() ||
+        !Number.isFinite(eventCreatedAt) ||
+        eventCreatedAt <= 0
       ) {
-        return res.json({ received: true });
-      }
-
-      if (activeEvents.includes(event) && !subscription.current_end) {
         return res.sendStatus(400);
       }
 
-      // Find the matching payment record and gateway
+      // 3. Confirm this subscription belongs to the correct gateway
       const { data: paymentRecord, error: lookupError } =
         await supabaseAdmin
           .from("razorpay_subscriptions")
-          .select("user_id, gateway_mode, status")
+          .select("id")
           .eq("razorpay_subscription_id", subscription.id)
           .eq("gateway_mode", mode)
           .maybeSingle();
@@ -453,140 +458,101 @@ function createRazorpayWebhookHandler(mode) {
         return res.sendStatus(500);
       }
 
-      // Ignore subscriptions that do not belong to this gateway
       if (!paymentRecord) {
         return res.json({ received: true });
       }
 
-      // Do not allow an old activation event to revive a finished subscription
-      if (
-        activeEvents.includes(event) &&
-        ["cancelled", "completed"].includes(paymentRecord.status)
-      ) {
-        console.log(
-          "Ignoring activation event for a cancelled or completed subscription."
+      // 4. Fetch the latest subscription state from Razorpay
+      const razorpayClient = getRazorpayClient(mode);
+
+      const latestSubscription =
+        await razorpayClient.subscriptions.fetch(subscription.id);
+
+const validStatuses = [
+  "created",
+  "authenticated",
+  "active",
+  "pending",
+  "paused",
+  "halted",
+  "cancelled",
+  "completed",
+  "expired"
+];
+
+      const latestStatus = latestSubscription?.status;
+
+      if (!validStatuses.includes(latestStatus)) {
+        console.error(
+          "Unexpected Razorpay subscription status:",
+          latestStatus
         );
-
-        return res.json({ received: true });
-      }
-
-      const now = new Date().toISOString();
-
-      const paymentUpdate = {
-        status: activeEvents.includes(event)
-          ? "active"
-          : event === "subscription.halted"
-            ? "past_due"
-            : event === "subscription.completed"
-              ? "completed"
-              : "cancelled",
-        updated_at: now
-      };
-
-      if (activeEvents.includes(event)) {
-        paymentUpdate.current_period_end = new Date(
-          subscription.current_end * 1000
-        ).toISOString();
-      }
-
-      const { error: paymentUpdateError } = await supabaseAdmin
-        .from("razorpay_subscriptions")
-        .update(paymentUpdate)
-        .eq("razorpay_subscription_id", subscription.id)
-        .eq("gateway_mode", mode);
-
-      if (paymentUpdateError) {
-        console.error("Payment webhook update error:", paymentUpdateError.message);
         return res.sendStatus(500);
       }
 
- // Safely synchronize the user's Premium account access
-const { data: currentAccount, error: accountLookupError } =
-  await supabaseAdmin
-    .from("user_subscriptions")
-    .select("user_id, plan, status, razorpay_subscription_id")
-    .eq("user_id", paymentRecord.user_id)
-    .maybeSingle();
+      // 5. Convert Razorpay period end into a database timestamp
+      let currentPeriodEnd = null;
 
-if (accountLookupError) {
-  console.error("Account lookup error:", accountLookupError.message);
-  return res.sendStatus(500);
-}
+      if (
+        latestSubscription.current_end !== undefined &&
+        latestSubscription.current_end !== null
+      ) {
+        const periodEndSeconds = Number(latestSubscription.current_end);
 
-if (activeEvents.includes(event)) {
+        if (
+          !Number.isFinite(periodEndSeconds) ||
+          periodEndSeconds <= 0
+        ) {
+          return res.sendStatus(500);
+        }
 
-  // Never overwrite a different active Premium subscription
-  if (
-    currentAccount &&
-    currentAccount.plan === "premium" &&
-    currentAccount.status === "active" &&
-    currentAccount.razorpay_subscription_id &&
-    currentAccount.razorpay_subscription_id !== subscription.id
-  ) {
-    console.log(
-      "Another active Premium subscription already exists. Account unchanged."
-    );
+        currentPeriodEnd = new Date(
+          periodEndSeconds * 1000
+        ).toISOString();
+      }
+      // An active subscription must have a valid billing-period end
+      if (latestStatus === "active" && !currentPeriodEnd) {
+        console.error(
+          "Active Razorpay subscription has no valid billing-period end."
+        );
+        return res.sendStatus(500);
+      }
+      // 6. Atomically process the event in Supabase
+      const { data: processed, error: rpcError } =
+        await supabaseAdmin.rpc("process_razorpay_webhook", {
+          p_subscription_id: subscription.id,
+          p_gateway_mode: mode,
+          p_event_created_at: new Date(
+            eventCreatedAt * 1000
+          ).toISOString(),
+          p_event_id: eventId,
+          p_subscription_status: latestStatus,
+          p_current_period_end: currentPeriodEnd
+        });
 
-    return res.json({ received: true });
-  }
+      if (rpcError) {
+        console.error(
+          "Atomic webhook processing error:",
+          rpcError.message
+        );
+        return res.sendStatus(500);
+      }
 
-  const accountUpdate = {
-    plan: "premium",
-    status: "active",
-    razorpay_subscription_id: subscription.id,
-    current_period_end: paymentUpdate.current_period_end,
-    cancel_at_period_end: false,
-    updated_at: now
-  };
-
-  let accountResult;
-
-  if (currentAccount) {
-    accountResult = await supabaseAdmin
-      .from("user_subscriptions")
-      .update(accountUpdate)
-      .eq("user_id", paymentRecord.user_id);
-  } else {
-    accountResult = await supabaseAdmin
-      .from("user_subscriptions")
-      .insert({
-        user_id: paymentRecord.user_id,
-        ...accountUpdate
+      console.log("Razorpay webhook processed:", {
+        mode,
+        event,
+        subscriptionId: subscription.id,
+        status: latestStatus,
+        processed
       });
-  }
 
-  if (accountResult.error) {
-    console.error("Account activation error:", accountResult.error.message);
-    return res.sendStatus(500);
-  }
-
-} else {
-
-  // An old subscription event must not downgrade a newer subscription
-  if (
-    currentAccount &&
-    currentAccount.razorpay_subscription_id === subscription.id
-  ) {
-    const { error: accountUpdateError } = await supabaseAdmin
-      .from("user_subscriptions")
-      .update({
-        plan: "free",
-        status: event === "subscription.halted" ? "past_due" : "cancelled",
-        updated_at: now
-      })
-      .eq("user_id", paymentRecord.user_id)
-      .eq("razorpay_subscription_id", subscription.id);
-
-    if (accountUpdateError) {
-      console.error("Account webhook update error:", accountUpdateError.message);
-      return res.sendStatus(500);
-    }
-  }
-}
       return res.json({ received: true });
 
     } catch (error) {
-      console.error("Webhook processing error:", error.message);
+      console.error(
+        "Webhook processing error:",
+        error.message
+      );
       return res.sendStatus(500);
     }
   };
