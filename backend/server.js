@@ -10,6 +10,7 @@ const { createClient } = require("@supabase/supabase-js");
 const Razorpay = require("razorpay");
 
 const app = express();
+app.set("trust proxy", 1);
 // Supabase backend connection
 const supabaseAdmin = createClient(
   process.env.SUPABASE_URL,
