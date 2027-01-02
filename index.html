@@ -2381,6 +2381,19 @@ async function checkLogin() {
 
 
 
+// Monitor Supabase authentication changes
+supabaseClient.auth.onAuthStateChange((event, session) => {
+    const user = session ? session.user : null;
+
+    updateAuthUI(user);
+
+    if (event === "SIGNED_IN" || event === "SIGNED_OUT") {
+        setTimeout(() => {
+            checkLogin();
+        }, 0);
+    }
+});
+
 checkLogin();
 </script>
 <script>
