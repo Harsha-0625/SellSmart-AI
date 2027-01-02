@@ -571,6 +571,37 @@ app.post(
 
 // Generate AI marketing content
 app.post("/api/generate", generateLimiter, requireAuth, async (req, res) => {
+  let generationRequestId = null;
+  let usageCount = null;
+
+  const refundGenerationAttempt = async () => {
+    if (
+      !generationRequestId ||
+      usageCount === -1
+    ) {
+      return;
+    }
+
+    try {
+      const { data, error } = await supabaseAdmin.rpc(
+        "refund_generation_attempt",
+        {
+          p_request_id: generationRequestId
+        }
+      );
+
+      if (error) {
+        console.error("Generation refund failed:", error.message);
+      } else if (data !== true) {
+        console.warn("Generation refund was not applied:", generationRequestId);
+      } else {
+        console.log("Failed generation allowance refunded.");
+      }
+    } catch (refundError) {
+      console.error("Generation refund error:", refundError.message);
+    }
+  };
+
   try {
     const {
   product,
@@ -631,11 +662,19 @@ if (
     message: "Invalid language or writing style selected."
   });
 }
-// Check and consume the user's monthly generation allowance
-const { data: usageCount, error: usageError } =
-  await req.supabaseUserClient.rpc("consume_generation");
+// Reserve and track this generation attempt atomically
+generationRequestId = crypto.randomUUID();
+
+const reservationResult =
+  await req.supabaseUserClient.rpc("reserve_generation_attempt", {
+    p_request_id: generationRequestId
+  });
+
+usageCount = reservationResult.data;
+const usageError = reservationResult.error;
 
 if (usageError) {
+  await refundGenerationAttempt();
   if (usageError.message.includes("FREE_LIMIT_REACHED")) {
     return res.status(403).json({
       success: false,
@@ -648,6 +687,20 @@ if (usageError) {
   return res.status(500).json({
     success: false,
     message: "Unable to verify your subscription and generation limit."
+  });
+}
+// Ensure the generation allowance was successfully reserved
+if (
+  !Number.isInteger(usageCount) ||
+  (usageCount !== -1 && (usageCount < 1 || usageCount > 10))
+) {
+  await refundGenerationAttempt();
+
+  console.error("Invalid generation reservation result:", usageCount);
+
+  return res.status(500).json({
+    success: false,
+    message: "Unable to verify your generation allowance. Please try again."
   });
 }
     const response = await openai.responses.create({
@@ -701,6 +754,8 @@ if (usageError) {
         reason: response.incomplete_details?.reason || null
       });
 
+      await refundGenerationAttempt();
+
       return res.status(502).json({
         success: false,
         message: "AI could not complete the content. Please try again."
@@ -711,6 +766,8 @@ if (usageError) {
 
     if (!generatedContent) {
       console.error("OpenAI returned empty marketing content.");
+
+      await refundGenerationAttempt();
 
       return res.status(502).json({
         success: false,
@@ -731,6 +788,7 @@ if (usageError) {
     });
 
   } catch (error) {
+    await refundGenerationAttempt();
     console.error("OpenAI API error:", error.message);
 
     res.status(500).json({
