@@ -1245,27 +1245,35 @@ button:disabled {
           </p>
         </section>
 
-  <!-- Dashboard Statistics -->
-  <section class="stats-grid">
+
+<!-- Dashboard Statistics -->
+<section class="stats-grid">
 
     <div class="stat-card">
-      <h3>Total Saved Generations</h3>
-      <p id="totalGenerations">0</p>
+        <h3>Total Saved Generations</h3>
+        <p id="totalGenerations">0</p>
     </div>
 
     <div class="stat-card">
-      <h3>Unique Products</h3>
-      <p id="uniqueProducts">0</p>
+        <h3>Unique Products</h3>
+        <p id="uniqueProducts">0</p>
     </div>
 
     <div class="stat-card">
-      <h3>Latest Generation</h3>
-      <p id="latestGeneration">None yet</p>
+        <h3>Latest Generation</h3>
+        <p id="latestGeneration">None yet</p>
     </div>
 
-  </section>
+    <div class="stat-card" id="monthlyUsageCard" style="display: none;">
+        <h3>Free Plan Usage</h3>
+        <p id="monthlyUsage">0 / 10</p>
+        <p id="remainingGenerations">10 generations remaining this month</p>
+    </div>
 
 </section>
+
+</section>
+
   <div class="container">
 
     <section id="pricingPage" class="dashboard-page">
@@ -1910,8 +1918,10 @@ try {
     });
 
   renderMarketingContent(content, product, price, language);
+  
+  loadMonthlyUsage();
 
-copyBtn.disabled = false;
+  copyBtn.disabled = false;
 downloadBtn.disabled = false;
 
 // Show success notification
@@ -2233,12 +2243,62 @@ document.getElementById("cancelSubscriptionBtn").addEventListener("click", async
 });
 
 
+// Load monthly generation usage
+async function loadMonthlyUsage() {
+    const usageCard = document.getElementById("monthlyUsageCard");
+    const usageText = document.getElementById("monthlyUsage");
+    const remainingText = document.getElementById("remainingGenerations");
+
+    if (!usageCard || !usageText || !remainingText) return;
+
+    try {
+        const { data: { session }, error } =
+            await supabaseClient.auth.getSession();
+
+        if (error || !session) {
+            usageCard.style.display = "none";
+            return;
+        }
+
+        const response = await fetch("/api/usage", {
+            method: "GET",
+            headers: {
+                "Authorization": "Bearer " + session.access_token
+            }
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || "Unable to load usage.");
+        }
+
+        // Hide usage card for Premium users
+        if (result.isPremium) {
+            usageCard.style.display = "none";
+            return;
+        }
+
+        // Display usage for Free users
+        usageText.textContent = result.used + " / " + result.limit;
+
+        remainingText.textContent =
+            result.remaining + " generations remaining this month";
+
+        usageCard.style.display = "block";
+
+    } catch (error) {
+        console.error("Monthly usage error:", error.message);
+        usageCard.style.display = "none";
+    }
+}
+
 async function checkLogin() {
     const { data } = await supabaseClient.auth.getSession();
     const user = data.session ? data.session.user : null;
 
     updateAuthUI(user);
-
+    loadMonthlyUsage();
     const upgradeBtn = document.getElementById("upgradeBtn");
     const cancelBtn = document.getElementById("cancelSubscriptionBtn");
     const cancellationStatus = document.getElementById("cancellationStatus");

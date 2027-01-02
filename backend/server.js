@@ -150,6 +150,86 @@ app.get("/api/status", (req, res) => {
 });
 
 
+// Get the logged-in user's monthly generation usage
+app.get("/api/usage", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const currentMonth = new Date();
+    currentMonth.setUTCDate(1);
+    const monthStart = currentMonth.toISOString().slice(0, 10);
+
+    // Check the user's subscription
+    const { data: subscription, error: subscriptionError } =
+      await req.supabaseUserClient
+        .from("user_subscriptions")
+        .select("plan, status, current_period_end")
+        .eq("user_id", userId)
+        .maybeSingle();
+
+    if (subscriptionError) {
+      console.error("Usage subscription lookup failed:", subscriptionError.message);
+      return res.status(500).json({
+        success: false,
+        message: "Unable to retrieve subscription information."
+      });
+    }
+
+    const isPremium =
+      subscription &&
+      subscription.plan === "premium" &&
+      subscription.status === "active" &&
+      (
+        !subscription.current_period_end ||
+        new Date(subscription.current_period_end) > new Date()
+      );
+
+    // Premium users do not have a Free-plan usage limit
+    if (isPremium) {
+      return res.json({
+        success: true,
+        plan: "premium",
+        isPremium: true
+      });
+    }
+
+    // Retrieve this user's usage for the current month
+    const { data: usage, error: usageError } =
+      await req.supabaseUserClient
+        .from("generation_usage")
+        .select("generations_used")
+        .eq("user_id", userId)
+        .eq("month_start", monthStart)
+        .maybeSingle();
+
+    if (usageError) {
+      console.error("Monthly usage lookup failed:", usageError.message);
+      return res.status(500).json({
+        success: false,
+        message: "Unable to retrieve monthly usage."
+      });
+    }
+
+    const used = usage ? usage.generations_used : 0;
+    const limit = 10;
+
+    return res.json({
+      success: true,
+      plan: "free",
+      isPremium: false,
+      used,
+      limit,
+      remaining: Math.max(0, limit - used)
+    });
+
+  } catch (error) {
+    console.error("Usage API error:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to retrieve usage information."
+    });
+  }
+});
+
 // Create Razorpay Premium subscription
 app.post("/api/create-subscription", requireAuth, async (req, res) => {
   try {
